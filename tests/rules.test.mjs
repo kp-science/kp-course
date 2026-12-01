@@ -532,3 +532,61 @@ test('คะแนนเกม: นักเรียนเขียนของ
   await assertFails(deleteDoc(ref(stu())));
   await assertSucceeds(deleteDoc(ref(t1())));
 });
+
+// ── แบบฝึกทำโจทย์ www.kpscience.com/drill/ ──
+test('ความคืบหน้าแบบฝึก: นักเรียนเขียนของตัวเอง · ครูทุกคนอ่าน · คนอื่นไม่ได้', async () => {
+  const sc = (extra = {}) => ({ uid: 's1', email: 's1@mail.com', name: 'S1', topicId: 'm-ton.moment',
+    lv: 5, m: { 1: 100, 2: 90 }, tries: { 1: 12 }, points: 734, hp: 60, downs: 2, updatedAt: new Date(), ...extra });
+  const ref = (db, id = 's1_m-ton.moment') => doc(db, 'drill_scores', id);
+  await assertFails(setDoc(ref(guest()), sc()));
+  await assertFails(setDoc(ref(stu2(), 's1_m-ton.moment'), sc()));               // เขียนแทนคนอื่น
+  await assertFails(setDoc(ref(stu(), 's1_other.topic'), sc()));                 // id ไม่ตรง topicId
+  await assertFails(setDoc(ref(stu()), sc({ uid: 's2' })));
+  await assertFails(setDoc(ref(stu()), sc({ email: 'x@mail.com' })));
+  await assertFails(setDoc(ref(stu()), sc({ lv: 99 })));
+  await assertFails(setDoc(ref(stu()), sc({ points: -1 })));
+  await assertFails(setDoc(ref(stu()), sc({ points: 1.5 })));
+  await assertFails(setDoc(ref(stu()), sc({ m: [100] })));
+  await assertFails(setDoc(ref(stu()), sc({ extra: 1 })));
+  await assertSucceeds(setDoc(ref(stu()), sc()));
+  // อ่าน: เจ้าของ ครูทุกคน แอดมิน ได้ · นักเรียนคนอื่นไม่ได้
+  await assertSucceeds(getDoc(ref(stu())));
+  await assertFails(getDoc(ref(stu2())));
+  await assertSucceeds(getDoc(ref(t2())));                                        // แบบฝึกไม่ผูกคอร์ส ครูทุกคนอ่านได้
+  await assertSucceeds(getDocs(query(collection(t1(), 'drill_scores'), where('topicId', '==', 'm-ton.moment'))));
+  await assertSucceeds(getDocs(query(collection(admin(), 'drill_scores'))));
+  await assertFails(getDocs(query(collection(stu(), 'drill_scores'))));
+  await assertFails(deleteDoc(ref(stu2())));
+  await assertSucceeds(deleteDoc(ref(stu())));
+});
+
+test('ความคืบหน้าแบบฝึก: ฟิลด์ gen (รุ่นของการล้าง) ไม่บังคับ แต่ต้องเป็นจำนวนเต็มในช่วง', async () => {
+  const sc = (extra = {}) => ({ uid: 's1', email: 's1@mail.com', name: 'S1', topicId: 'm-ton.moment',
+    lv: 1, m: {}, tries: {}, points: 0, hp: 100, downs: 0, updatedAt: new Date(), ...extra });
+  const ref = db => doc(db, 'drill_scores', 's1_m-ton.moment');
+  await assertSucceeds(setDoc(ref(stu()), sc()));                                 // ไคลเอนต์รุ่นก่อน ไม่ส่ง gen
+  await assertSucceeds(setDoc(ref(stu()), sc({ gen: 0 })));
+  await assertSucceeds(setDoc(ref(stu()), sc({ gen: 3 })));
+  await assertSucceeds(setDoc(ref(stu()), sc({ gen: 100000 })));
+  await assertFails(setDoc(ref(stu()), sc({ gen: -1 })));
+  await assertFails(setDoc(ref(stu()), sc({ gen: 100001 })));
+  await assertFails(setDoc(ref(stu()), sc({ gen: 1.5 })));
+  await assertFails(setDoc(ref(stu()), sc({ gen: '3' })));
+});
+
+test('กระดานอันดับแบบฝึก: ทุกคนที่ล็อกอินอ่านได้ · เขียนได้เฉพาะของตัวเอง · ไม่มีอีเมล', async () => {
+  const rk = (extra = {}) => ({ uid: 's1', name: 'S1', topicId: 'm-ton.moment', lv: 5, points: 734, updatedAt: new Date(), ...extra });
+  const ref = (db, id = 's1_m-ton.moment') => doc(db, 'drill_rank', id);
+  await assertFails(setDoc(ref(guest()), rk()));
+  await assertFails(setDoc(ref(stu2(), 's1_m-ton.moment'), rk()));
+  await assertFails(setDoc(ref(stu(), 's1_other.topic'), rk()));
+  await assertFails(setDoc(ref(stu()), rk({ email: 's1@mail.com' })));            // ห้ามมีอีเมลบนกระดาน
+  await assertFails(setDoc(ref(stu()), rk({ points: 2e6 })));
+  await assertFails(setDoc(ref(stu()), rk({ lv: 51 })));
+  await assertSucceeds(setDoc(ref(stu()), rk()));
+  await assertSucceeds(setDoc(ref(stu()), rk({ lv: 1, points: 0 })));             // ล้างแล้วเขียนทับให้ต่ำลงได้
+  await assertSucceeds(getDocs(query(collection(stu2(), 'drill_rank'), where('topicId', '==', 'm-ton.moment'))));
+  await assertFails(getDocs(query(collection(guest(), 'drill_rank'), where('topicId', '==', 'm-ton.moment'))));
+  await assertFails(deleteDoc(ref(stu2())));
+  await assertSucceeds(deleteDoc(ref(stu())));
+});

@@ -382,7 +382,7 @@ service cloud.firestore {
         && did == request.auth.uid + '_' + request.resource.data.topicId
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'topicId',
-                                                 'lv', 'm', 'tries', 'points', 'hp', 'downs', 'updatedAt'])
+                                                 'lv', 'm', 'tries', 'points', 'hp', 'downs', 'gen', 'updatedAt'])
         && request.resource.data.email == myEmail()
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
         && request.resource.data.topicId is string && request.resource.data.topicId.size() <= 60
@@ -391,7 +391,13 @@ service cloud.firestore {
         && request.resource.data.tries is map && request.resource.data.tries.size() <= 40
         && request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 1000000
         && request.resource.data.hp is int && request.resource.data.hp >= 0 && request.resource.data.hp <= 1000
-        && request.resource.data.downs is int && request.resource.data.downs >= 0 && request.resource.data.downs <= 10000;
+        && request.resource.data.downs is int && request.resource.data.downs >= 0 && request.resource.data.downs <= 10000
+        // gen = รุ่นของความคืบหน้า เพิ่มขึ้นหนึ่งทุกครั้งที่เด็กกดล้างความคืบหน้า
+        // ทำให้การล้างถาวรข้ามเครื่อง เครื่องที่ถือรุ่นเก่ากว่าจะไม่ดันค่าเดิมกลับขึ้นมา
+        // เป็นฟิลด์ที่ไม่บังคับ ไคลเอนต์รุ่นก่อนที่ยังไม่ส่ง gen จึงเขียนได้เหมือนเดิม
+        && (!request.resource.data.keys().hasAll(['gen'])
+            || (request.resource.data.gen is int
+                && request.resource.data.gen >= 0 && request.resource.data.gen <= 100000));
       allow delete: if isAdmin() || isMine(resource.data);
     }
 
