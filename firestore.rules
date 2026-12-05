@@ -376,7 +376,11 @@ service cloud.firestore {
     // ── แบบฝึกทำโจทย์ www.kpscience.com/drill/ : id = <uid>_<topicId> ─────
     //    นักเรียนเขียนของตัวเองเท่านั้น · ครูทุกคนและแอดมินอ่านได้ (แบบฝึกเปิดฟรี ไม่ผูกกับคอร์ส)
     match /drill_scores/{did} {
-      allow get: if isAdmin() || isTeacher() || isMine(resource.data);
+      // เด็กที่ยังไม่เคยมีเอกสารต้องอ่าน "ยังไม่มี" ของตัวเองได้ — เกมอ่านก่อนเสมอ และจะไม่ส่งผลขึ้น
+      // จนกว่าจะอ่านสำเร็จ ถ้าปฏิเสธตรงนี้ ผลของนักเรียนใหม่จะไม่ขึ้นคลาวด์เลย (resource เป็น null ใช้ isMine ไม่ได้)
+      allow get: if isAdmin() || isTeacher()
+        || (resource == null && signedIn() && did.matches('^' + request.auth.uid + '_.*'))
+        || (resource != null && isMine(resource.data));
       allow list: if isAdmin() || isTeacher();
       allow create, update: if signedIn()
         && did == request.auth.uid + '_' + request.resource.data.topicId

@@ -538,6 +538,10 @@ test('ความคืบหน้าแบบฝึก: นักเรีย
   const sc = (extra = {}) => ({ uid: 's1', email: 's1@mail.com', name: 'S1', topicId: 'm-ton.moment',
     lv: 5, m: { 1: 100, 2: 90 }, tries: { 1: 12 }, points: 734, hp: 60, downs: 2, updatedAt: new Date(), ...extra });
   const ref = (db, id = 's1_m-ton.moment') => doc(db, 'drill_scores', id);
+  // ยังไม่มีเอกสาร: เจ้าของอ่านได้ (ได้ "ไม่มี") เกมถึงจะเริ่มส่งผลขึ้น · คนอื่นและคนไม่ล็อกอินอ่านไม่ได้
+  await assertSucceeds(getDoc(ref(stu())));
+  await assertFails(getDoc(ref(stu2())));
+  await assertFails(getDoc(ref(guest())));
   await assertFails(setDoc(ref(guest()), sc()));
   await assertFails(setDoc(ref(stu2(), 's1_m-ton.moment'), sc()));               // เขียนแทนคนอื่น
   await assertFails(setDoc(ref(stu(), 's1_other.topic'), sc()));                 // id ไม่ตรง topicId
