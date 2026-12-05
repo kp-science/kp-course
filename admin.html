@@ -219,7 +219,7 @@ body.lesson-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="course-core.js?v=24"></script>
+<script src="course-core.js?v=25"></script>
 <script>
 (function () {
 const { esc, renderBody, typeset } = KPC;
@@ -238,7 +238,7 @@ const fail = e => toast('❌ ' + (e.code === 'permission-denied' ? 'ไม่ม
 const isAdmin = () => KPC.role === 'admin';
 
 /* ===================== สถานะ ===================== */
-const S = { courses: [], requests: [], enroll: [], revoked: [], threads: [], support: [], progress: [], staff: [], studentDocs: [], mFilter: 'all', mQuery: '', cur: null, tab: 'info', lessons: [], editLid: null, students: null, cprog: null, gscores: null, packs: {}, gameLid: null, drill: undefined, drillMeta: {} };
+const S = { courses: [], requests: [], enroll: [], revoked: [], threads: [], support: [], progress: [], staff: [], studentDocs: [], mFilter: 'all', mQuery: '', cur: null, tab: 'info', lessons: [], editLid: null, students: null, cprog: null, gscores: null, packs: {}, gameLid: null, drill: undefined, drillMeta: {}, drillAsked: {} };
 const courseOf = cid => S.courses.find(c => c.id === cid);
 const staffName = email => email === KPC.ADMIN_EMAIL ? 'แอดมิน' : ((S.staff.find(s => s.id === email) || {}).name || email || '—');
 const pctOf = (p, c) => { const o = (c && c.outline) || []; if (!o.length) return 0; return Math.round((p.done || []).filter(x => o.some(l => l.id === x)).length / o.length * 100); };
@@ -316,7 +316,6 @@ async function refreshAll() {
 
 /* ผลจากหน้าฝึกทำโจทย์ (แอดมิน) · S.drill: undefined = กำลังโหลด · null = อ่านไม่สำเร็จ (ไม่ใช่ว่าง) */
 function loadDrill() {
-  A.drillMeta().then(mt => { S.drillMeta = mt || {}; redrawDrill(); });
   return A.drillScores().then(l => { S.drill = l; }).catch(e => { console.warn('drill_scores', e); S.drill = null; });
 }
 function redrawDrill() { const box = $('drillCard'); if (box) box.innerHTML = drillCard(box.dataset.uid); }
@@ -326,6 +325,9 @@ function drillCard(uid) {
   if (S.drill === null) return head + '<div class="sub">โหลดผลฝึกโจทย์ไม่สำเร็จ</div><div style="margin-top:12px"><button class="btn sm" type="button" data-act="drill-retry">ลองใหม่</button></div>';
   const list = S.drill.filter(d => d.uid === uid).sort((a, b) => (((b.updatedAt || {}).seconds) || 0) - (((a.updatedAt || {}).seconds) || 0));
   if (!list.length) return head + '<div class="sub">ยังไม่มีผลจากหน้าฝึกโจทย์ — เห็นเฉพาะคนที่เข้าสู่ระบบตอนทำโจทย์</div>';
+  // ชื่อหัวข้อ/ด่านยังไม่เคยอ่าน → อ่านจากไฟล์ของหัวข้อ (ครั้งเดียวต่อหัวข้อต่อการเปิดหน้า) แล้ววาดใหม่
+  const ask = list.map(d => d.topicId).filter(id => id && !S.drillAsked[id]);
+  if (ask.length) { ask.forEach(id => { S.drillAsked[id] = 1; }); A.drillMeta(ask).then(mt => { Object.assign(S.drillMeta, mt); redrawDrill(); }); }
   const n = x => Math.round(Number(x) || 0);
   return head + list.map(d => {
     const mt = S.drillMeta[d.topicId] || {}, L = mt.levels || [], mm = d.m || {};
