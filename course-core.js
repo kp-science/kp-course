@@ -746,6 +746,19 @@ KPC.admin = {
 
   // ---- เฉพาะแอดมิน ----
   students: async () => docs(await col('students').get()),
+  // ผลจากหน้าฝึกทำโจทย์ www.kpscience.com/drill/ (drill_scores/{uid}_{topicId}) — ทุกคน ทุกหัวข้อ
+  drillScores: async () => docs(await KPC.read(() => col('drill_scores').get())),
+  // ชื่อหัวข้อและรายชื่อระดับ อยู่ในหน้าเว็บฝึกโจทย์ (window.TOPICMETA) ไม่ได้อยู่ใน Firestore
+  // อ่านไม่ได้ = คืน {} แล้วหน้าเว็บแสดงรหัสหัวข้อแทน
+  drillMeta: async () => {
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch('https://www.kpscience.com/drill/monitor/index.html', { signal: ctl.signal, credentials: 'omit' });
+      clearTimeout(t);
+      const m = /window\.TOPICMETA=(\{[\s\S]*?\})\s*;?\s*<\/script>/.exec(await r.text());
+      return m ? JSON.parse(m[1]) : {};
+    } catch (e) { return {}; }
+  },
   setStudentName: async (uid, name) => {
     await col('students').doc(uid).update({ name });
     // ชื่อในสิทธิ์เข้าเรียน (ครูเห็นชื่อจากตรงนี้) ให้ตรงกัน

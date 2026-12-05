@@ -122,6 +122,11 @@ body.lesson-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .lrow .t small{color:var(--muted);font-size:13px;display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .lrow.on{background:var(--accent-soft);border-radius:10px}
 .lrow .bar{width:110px}
+.dcells{display:flex;gap:3px;align-items:flex-end;height:26px;margin-top:8px;flex-wrap:wrap}
+.dcells i{display:flex;align-items:flex-end;width:10px;height:100%;border-radius:3px;background:var(--surface2);overflow:hidden}
+.dcells i span{display:block;width:100%;background:var(--muted);border-radius:3px}
+.dcells i.now span{background:var(--accent)}
+.dcells i.done span{background:var(--ok)}
 .prev{border-radius:14px;background:var(--surface2);padding:16px 18px;margin-top:14px;font-size:15px;line-height:1.75;color:var(--text2)}
 .prev h2{font:700 20px var(--head);margin:.8em 0 .3em;color:var(--text)}
 .prev h3{font:600 17px var(--head);margin:.8em 0 .3em;color:var(--text)}
@@ -214,7 +219,7 @@ body.lesson-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="course-core.js?v=23"></script>
+<script src="course-core.js?v=24"></script>
 <script>
 (function () {
 const { esc, renderBody, typeset } = KPC;
@@ -233,7 +238,7 @@ const fail = e => toast('❌ ' + (e.code === 'permission-denied' ? 'ไม่ม
 const isAdmin = () => KPC.role === 'admin';
 
 /* ===================== สถานะ ===================== */
-const S = { courses: [], requests: [], enroll: [], revoked: [], threads: [], support: [], progress: [], staff: [], studentDocs: [], mFilter: 'all', mQuery: '', cur: null, tab: 'info', lessons: [], editLid: null, students: null, cprog: null, gscores: null, packs: {}, gameLid: null };
+const S = { courses: [], requests: [], enroll: [], revoked: [], threads: [], support: [], progress: [], staff: [], studentDocs: [], mFilter: 'all', mQuery: '', cur: null, tab: 'info', lessons: [], editLid: null, students: null, cprog: null, gscores: null, packs: {}, gameLid: null, drill: undefined, drillMeta: {} };
 const courseOf = cid => S.courses.find(c => c.id === cid);
 const staffName = email => email === KPC.ADMIN_EMAIL ? 'แอดมิน' : ((S.staff.find(s => s.id === email) || {}).name || email || '—');
 const pctOf = (p, c) => { const o = (c && c.outline) || []; if (!o.length) return 0; return Math.round((p.done || []).filter(x => o.some(l => l.id === x)).length / o.length * 100); };
@@ -303,10 +308,36 @@ async function refreshAll() {
     A.revoked().then(l => { S.revoked = l; }).catch(() => { S.revoked = []; }),
     A.threads().then(l => { S.threads = l; }).catch(() => { S.threads = []; }),
   ];
-  if (isAdmin()) jobs.push(A.supportThreads().then(l => { S.support = l; }).catch(() => { S.support = []; }), A.staffList().then(l => { S.staff = l; }).catch(() => { S.staff = []; }), A.students().then(l => { S.studentDocs = l; }).catch(() => { S.studentDocs = []; }));
+  if (isAdmin()) jobs.push(A.supportThreads().then(l => { S.support = l; }).catch(() => { S.support = []; }), A.staffList().then(l => { S.staff = l; }).catch(() => { S.staff = []; }), A.students().then(l => { S.studentDocs = l; }).catch(() => { S.studentDocs = []; }), loadDrill());
   await Promise.all(jobs);
   if (S.cur) S.cur = courseOf(S.cur.id) || null;
   drawSide();
+}
+
+/* ผลจากหน้าฝึกทำโจทย์ (แอดมิน) · S.drill: undefined = กำลังโหลด · null = อ่านไม่สำเร็จ (ไม่ใช่ว่าง) */
+function loadDrill() {
+  A.drillMeta().then(mt => { S.drillMeta = mt || {}; redrawDrill(); });
+  return A.drillScores().then(l => { S.drill = l; }).catch(e => { console.warn('drill_scores', e); S.drill = null; });
+}
+function redrawDrill() { const box = $('drillCard'); if (box) box.innerHTML = drillCard(box.dataset.uid); }
+function drillCard(uid) {
+  const head = '<div class="card-h"><h2>ฝึกทำโจทย์</h2><span class="sp"></span><a class="btn xs" href="https://www.kpscience.com/drill/monitor/" target="_blank" rel="noopener">เปิดหน้ามอนิเตอร์</a></div>';
+  if (S.drill === undefined) return head + '<div class="skel"></div>';
+  if (S.drill === null) return head + '<div class="sub">โหลดผลฝึกโจทย์ไม่สำเร็จ</div><div style="margin-top:12px"><button class="btn sm" type="button" data-act="drill-retry">ลองใหม่</button></div>';
+  const list = S.drill.filter(d => d.uid === uid).sort((a, b) => (((b.updatedAt || {}).seconds) || 0) - (((a.updatedAt || {}).seconds) || 0));
+  if (!list.length) return head + '<div class="sub">ยังไม่มีผลจากหน้าฝึกโจทย์ — เห็นเฉพาะคนที่เข้าสู่ระบบตอนทำโจทย์</div>';
+  const n = x => Math.round(Number(x) || 0);
+  return head + list.map(d => {
+    const mt = S.drillMeta[d.topicId] || {}, L = mt.levels || [], mm = d.m || {};
+    const top = Math.max(n(d.lv), 1, ...Object.keys(mm).map(Number).filter(Number.isFinite));
+    const keys = L.length ? L.map(l => l.n) : Array.from({ length: top }, (_, i) => i + 1);
+    const pct = Math.min(100, Math.round(keys.reduce((t, k) => t + Math.min(100, n(mm[k])), 0) / keys.length));
+    const tries = Object.values(d.tries || {}).reduce((t, x) => t + n(x), 0);
+    const cells = keys.map((k, i) => { const v = Math.min(100, n(mm[k]));
+      return `<i class="${v >= 100 ? 'done' : k === n(d.lv) ? 'now' : ''}" title="${esc('ระดับ ' + k + (L[i] && L[i].t ? ' ' + L[i].t : '') + ' · ' + v + '/100')}"><span style="height:${Math.max(8, v)}%"></span></i>`; }).join('');
+    return `<div class="lrow"><span class="t"><b>${esc(mt.name || d.topicId)}</b><small><span>ระดับ ${n(d.lv) || 1}${L.length ? ' / ' + L.length : ''}</span><span>· ${n(d.points).toLocaleString('th-TH')} แต้ม</span><span>· ทำ ${tries.toLocaleString('th-TH')} ข้อ</span>${n(d.downs) ? `<span>· เลือดหมด ${n(d.downs)} ครั้ง</span>` : ''}${d.updatedAt ? `<span>· ${ago(d.updatedAt)}</span>` : ''}</small><span class="dcells" role="img" aria-label="${esc('ความชำนาญรายระดับ รวม ' + pct + '%')}">${cells}</span></span>
+      <span class="bar"><i style="width:${pct}%"></i></span><span class="mono" style="width:44px;text-align:right">${pct}%</span></div>`;
+  }).join('') + '<p class="sub" style="margin-top:10px">แท่งคือความชำนาญของแต่ละระดับ (เต็ม 100) · ตัวเลขมาจากเครื่องนักเรียน ใช้ติดตามการฝึก ไม่ใช่คะแนนสอบ</p>';
 }
 
 /* ===================== แถบซ้าย ===================== */
@@ -435,6 +466,8 @@ function buildMembers() {
   if (isAdmin()) S.studentDocs.forEach(st => add(st.id, st.email, st.name, { createdAt: st.createdAt || null }));
   S.enroll.forEach(e => add(e.uid, e.email, e.name).en.push(e));
   S.revoked.forEach(r => add(r.uid, r.email, r.name).rv.push(r));
+  // คนที่ล็อกอินเฉพาะในหน้าฝึกโจทย์ ยังไม่เคยเปิดเว็บคอร์ส ก็ต้องอยู่ในรายชื่อ
+  if (isAdmin()) (S.drill || []).forEach(d => { if (d.uid) add(d.uid, d.email, d.name); });
   S.progress.forEach(p => { const m = map.get(p.uid); if (m) m.pr.push(p); });
   if (isAdmin()) S.staff.forEach(st => { const m = byEmail.get(lc(st.id)) || add('', st.id, st.name); m.staff = st; if (st.name) m.staffName = st.name; });
   const list = [...map.values()];
@@ -512,6 +545,7 @@ function drawMember(key) {
       ${!m.uid ? '<p class="note" style="margin-top:12px">บัญชีนี้ยังไม่เคยเข้าเว็บคอร์ส — ให้สิทธิ์คอร์สได้หลังจากเข้าสู่ระบบครั้งแรก</p>' : ''}</div>
     ${m.rv.length ? `<div class="card"><div class="card-h"><h2>ถอนสิทธิ์แล้ว</h2></div>${revokedList(m.rv, true)}</div>` : ''}
     ${isAdmin() ? `
+    ${m.uid ? `<div class="card" id="drillCard" data-uid="${esc(m.uid)}">${drillCard(m.uid)}</div>` : ''}
     ${m.uid ? `<div class="card"><div class="card-h"><h2>ชื่อที่แสดง</h2></div><div class="row"><div class="field" style="flex:1;min-width:220px"><input type="text" id="mRename" value="${esc(m.name || '')}" aria-label="ชื่อ"></div><button class="btn sm" type="button" data-act="m-rename" data-key="${esc(m.key)}">บันทึกชื่อ</button></div><p class="sub" style="margin-top:8px">ครูจะเห็นชื่อนี้ในรายชื่อนักเรียนและคำขอ</p></div>` : ''}
     ${m.role !== 'admin' ? `<div class="card"><div class="card-h"><h2>บทบาท</h2></div>
       ${st ? `<p class="sub" style="margin-bottom:12px">เป็นครู · ดูแล ${S.courses.filter(c => c.owner === lc(st.id)).length} คอร์ส${st.active ? '' : ' · ตอนนี้พักสิทธิ์อยู่'}</p><div class="row"><button class="btn sm" type="button" data-toggle-staff="${esc(st.id)}">${st.active ? 'พักสิทธิ์ครู' : 'เปิดสิทธิ์ครู'}</button><button class="btn bad sm" type="button" data-del-staff="${esc(st.id)}">ถอดออกจากครู</button></div>`
@@ -1306,6 +1340,7 @@ document.addEventListener('click', async e => {
     case 'csv': return downloadCsv();
     case 'games-csv': return gamesCsv();
     case 'm-csv': return membersCsv();
+    case 'drill-retry': S.drill = undefined; redrawDrill(); return loadDrill().then(() => { if ($('drillCard')) route(); });
     case 'm-rename': {
       const m = buildMembers().find(x => x.key === d.key), name = $('mRename').value.trim(); if (!m || !name) return;
       el.disabled = true;
