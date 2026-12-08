@@ -386,7 +386,7 @@ service cloud.firestore {
         && did == request.auth.uid + '_' + request.resource.data.topicId
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'topicId',
-                                                 'lv', 'm', 'tries', 'points', 'hp', 'downs', 'gen', 'updatedAt'])
+                                                 'lv', 'm', 'tries', 'points', 'hp', 'downs', 'gen', 'doneAt', 'updatedAt'])
         && request.resource.data.email == myEmail()
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
         && request.resource.data.topicId is string && request.resource.data.topicId.size() <= 60
@@ -401,7 +401,12 @@ service cloud.firestore {
         // เป็นฟิลด์ที่ไม่บังคับ ไคลเอนต์รุ่นก่อนที่ยังไม่ส่ง gen จึงเขียนได้เหมือนเดิม
         && (!request.resource.data.keys().hasAll(['gen'])
             || (request.resource.data.gen is int
-                && request.resource.data.gen >= 0 && request.resource.data.gen <= 100000));
+                && request.resource.data.gen >= 0 && request.resource.data.gen <= 100000))
+        // doneAt = เวลาที่ทำถูกครบทุกแบบโจทย์ (มิลลิวินาที) ใช้ตัดสินอันดับเมื่อระดับและแต้มเท่ากัน
+        // ไม่บังคับ ไคลเอนต์รุ่นก่อนที่ไม่ส่งยังเขียนได้
+        && (!request.resource.data.keys().hasAll(['doneAt'])
+            || (request.resource.data.doneAt is int
+                && request.resource.data.doneAt >= 0 && request.resource.data.doneAt <= 9999999999999));
       allow delete: if isAdmin() || isMine(resource.data);
     }
 
@@ -413,11 +418,16 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && did == request.auth.uid + '_' + request.resource.data.topicId
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'topicId', 'lv', 'points', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'topicId', 'lv', 'points', 'doneAt', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 60
         && request.resource.data.topicId is string && request.resource.data.topicId.size() <= 60
         && request.resource.data.lv is int && request.resource.data.lv >= 0 && request.resource.data.lv <= 50
-        && request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 1000000;
+        && request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 1000000
+        // doneAt = เวลาที่ทำถูกครบทุกแบบโจทย์ (มิลลิวินาที) ใช้ตัดสินอันดับเมื่อระดับและแต้มเท่ากัน
+        // ไม่บังคับ ไคลเอนต์รุ่นก่อนที่ไม่ส่งยังเขียนได้
+        && (!request.resource.data.keys().hasAll(['doneAt'])
+            || (request.resource.data.doneAt is int
+                && request.resource.data.doneAt >= 0 && request.resource.data.doneAt <= 9999999999999));
       allow delete: if isAdmin() || isMine(resource.data);
     }
 
