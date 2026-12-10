@@ -578,6 +578,20 @@ test('ความคืบหน้าแบบฝึก: ฟิลด์ gen (
   await assertFails(setDoc(ref(stu()), sc({ gen: '3' })));
 });
 
+test('ความคืบหน้าแบบฝึก: ok/bad/run (ถูก/ผิด/ถูกติดกันรายด่าน) ไม่บังคับ แต่ต้องเป็น map ไม่เกิน 40 ด่าน', async () => {
+  const sc = (extra = {}) => ({ uid: 's1', email: 's1@mail.com', name: 'S1', topicId: 'm-ton.moment',
+    lv: 2, m: { 1: 100 }, tries: { 1: 8 }, points: 120, hp: 80, downs: 0, gen: 0, updatedAt: new Date(), ...extra });
+  const ref = db => doc(db, 'drill_scores', 's1_m-ton.moment');
+  const big = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [String(i + 1), 1]));
+  await assertSucceeds(setDoc(ref(stu()), sc()));                                 // ไคลเอนต์รุ่นก่อน
+  await assertSucceeds(setDoc(ref(stu()), sc({ ok: { 1: 7, 2: 3 }, bad: { 1: 1 }, run: { 1: 5, 2: 3 } })));
+  await assertSucceeds(setDoc(ref(stu()), sc({ ok: {}, bad: {}, run: {}, doneAt: 1765000000000 })));
+  await assertFails(setDoc(ref(stu()), sc({ ok: [7, 3] })));
+  await assertFails(setDoc(ref(stu()), sc({ bad: 3 })));
+  await assertFails(setDoc(ref(stu()), sc({ run: big })));
+  await assertSucceeds(getDoc(ref(t2())));
+});
+
 test('กระดานอันดับแบบฝึก: ทุกคนที่ล็อกอินอ่านได้ · เขียนได้เฉพาะของตัวเอง · ไม่มีอีเมล', async () => {
   const rk = (extra = {}) => ({ uid: 's1', name: 'S1', topicId: 'm-ton.moment', lv: 5, points: 734, updatedAt: new Date(), ...extra });
   const ref = (db, id = 's1_m-ton.moment') => doc(db, 'drill_rank', id);

@@ -386,7 +386,8 @@ service cloud.firestore {
         && did == request.auth.uid + '_' + request.resource.data.topicId
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'topicId',
-                                                 'lv', 'm', 'tries', 'points', 'hp', 'downs', 'gen', 'doneAt', 'updatedAt'])
+                                                 'lv', 'm', 'tries', 'points', 'hp', 'downs', 'gen', 'doneAt',
+                                                 'ok', 'bad', 'run', 'updatedAt'])
         && request.resource.data.email == myEmail()
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
         && request.resource.data.topicId is string && request.resource.data.topicId.size() <= 60
@@ -406,7 +407,15 @@ service cloud.firestore {
         // ไม่บังคับ ไคลเอนต์รุ่นก่อนที่ไม่ส่งยังเขียนได้
         && (!request.resource.data.keys().hasAll(['doneAt'])
             || (request.resource.data.doneAt is int
-                && request.resource.data.doneAt >= 0 && request.resource.data.doneAt <= 9999999999999));
+                && request.resource.data.doneAt >= 0 && request.resource.data.doneAt <= 9999999999999))
+        // ok / bad / run = ตอบถูก / ตอบผิด / ถูกติดกันสูงสุด ของแต่ละด่าน (ครูสั่ง 10 ธ.ค. 2569 ไว้ทำใบสรุปรายบุคคล)
+        // ไม่บังคับ ไคลเอนต์รุ่นก่อนที่ไม่ส่งยังเขียนได้
+        && (!request.resource.data.keys().hasAll(['ok'])
+            || (request.resource.data.ok is map && request.resource.data.ok.size() <= 40))
+        && (!request.resource.data.keys().hasAll(['bad'])
+            || (request.resource.data.bad is map && request.resource.data.bad.size() <= 40))
+        && (!request.resource.data.keys().hasAll(['run'])
+            || (request.resource.data.run is map && request.resource.data.run.size() <= 40));
       allow delete: if isAdmin() || isMine(resource.data);
     }
 
