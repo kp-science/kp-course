@@ -790,3 +790,4 @@
 - เลขรุ่น: drill.js/auth.js `1t10tl1` (ทุกหน้า รวมพรีเทส) · admin.js `1t5tl` · sheet.js `sheet10` · คัดลอกไป Games2 src + src/pages แล้ว
 - ทดสอบ: เกมจริงในเครื่องด้วย KPAUTH ปลอม (เวลา/ธงออกจากหน้า/คัดลอก รวมกับคลาวด์) · ใบสรุปด้วยข้อมูลปลอม (คนปกติไม่ขึ้นเตือน · คนจำลองใช้ AI ขึ้นครบ)
 - ค้าง: **ครูต้อง Publish firestore.rules ชุดนี้** · ยังไม่ push kp-home
+- (ต่อ) ครู Publish rules ชุด tl แล้ว · push kp-home แล้ว (78b1763)
