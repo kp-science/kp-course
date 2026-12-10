@@ -387,7 +387,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'topicId',
                                                  'lv', 'm', 'tries', 'points', 'hp', 'downs', 'gen', 'doneAt',
-                                                 'ok', 'bad', 'run', 'qa', 'qw', 'updatedAt'])
+                                                 'ok', 'bad', 'run', 'qa', 'qw', 'tl', 'updatedAt'])
         && request.resource.data.email == myEmail()
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
         && request.resource.data.topicId is string && request.resource.data.topicId.size() <= 60
@@ -408,6 +408,10 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAll(['doneAt'])
             || (request.resource.data.doneAt is int
                 && request.resource.data.doneAt >= 0 && request.resource.data.doneAt <= 9999999999999))
+        // tl = เวลาและสัญญาณรายข้อ ล่าสุดไม่เกิน 150 ข้อ (ครูสั่ง 10 ธ.ค. 2569 ไว้ดูว่าอาจใช้ AI ช่วยตอบ)
+        // ตัวเลขละข้อ: วินาที×10000 + ด่าน×100 + ธง · ไม่บังคับ ไคลเอนต์รุ่นก่อนยังเขียนได้
+        && (!request.resource.data.keys().hasAll(['tl'])
+            || (request.resource.data.tl is list && request.resource.data.tl.size() <= 150))
         // ok / bad / run = ตอบถูก / ตอบผิด / ถูกติดกันสูงสุด ของแต่ละด่าน (ครูสั่ง 10 ธ.ค. 2569 ไว้ทำใบสรุปรายบุคคล)
         // ไม่บังคับ ไคลเอนต์รุ่นก่อนที่ไม่ส่งยังเขียนได้
         && (!request.resource.data.keys().hasAll(['ok'])

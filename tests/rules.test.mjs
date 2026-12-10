@@ -593,6 +593,9 @@ test('ความคืบหน้าแบบฝึก: ok/bad/run (ถูก
   await assertSucceeds(setDoc(ref(stu()), sc({ ok: { 1: 3 }, qa: { '1a': 4, '2c': 2 }, qw: { '1a': 1 } })));
   await assertFails(setDoc(ref(stu()), sc({ qa: q201 })));
   await assertFails(setDoc(ref(stu()), sc({ qw: ['1a'] })));
+  await assertSucceeds(setDoc(ref(stu()), sc({ ok: { 1: 3 }, tl: [420109, 1380203, 90111] })));   // เวลารายข้อ
+  await assertFails(setDoc(ref(stu()), sc({ tl: Array.from({ length: 151 }, () => 100101) })));
+  await assertFails(setDoc(ref(stu()), sc({ tl: { 1: 420109 } })));
   await assertSucceeds(getDoc(ref(t2())));
 });
 
