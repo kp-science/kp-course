@@ -578,7 +578,7 @@ test('ความคืบหน้าแบบฝึก: ฟิลด์ gen (
   await assertFails(setDoc(ref(stu()), sc({ gen: '3' })));
 });
 
-test('ความคืบหน้าแบบฝึก: ok/bad/run (ถูก/ผิด/ถูกติดกันรายด่าน) ไม่บังคับ แต่ต้องเป็น map ไม่เกิน 40 ด่าน', async () => {
+test('ความคืบหน้าแบบฝึก: ok/bad/run (ถูก/ผิด/ถูกติดกันรายด่าน) + qa/qw (รายแบบโจทย์) ไม่บังคับ แต่ต้องเป็น map ไม่เกิน 40 ด่าน', async () => {
   const sc = (extra = {}) => ({ uid: 's1', email: 's1@mail.com', name: 'S1', topicId: 'm-ton.moment',
     lv: 2, m: { 1: 100 }, tries: { 1: 8 }, points: 120, hp: 80, downs: 0, gen: 0, updatedAt: new Date(), ...extra });
   const ref = db => doc(db, 'drill_scores', 's1_m-ton.moment');
@@ -589,6 +589,10 @@ test('ความคืบหน้าแบบฝึก: ok/bad/run (ถูก
   await assertFails(setDoc(ref(stu()), sc({ ok: [7, 3] })));
   await assertFails(setDoc(ref(stu()), sc({ bad: 3 })));
   await assertFails(setDoc(ref(stu()), sc({ run: big })));
+  const q201 = Object.fromEntries(Array.from({ length: 201 }, (_, i) => ['t' + i, 1]));
+  await assertSucceeds(setDoc(ref(stu()), sc({ ok: { 1: 3 }, qa: { '1a': 4, '2c': 2 }, qw: { '1a': 1 } })));
+  await assertFails(setDoc(ref(stu()), sc({ qa: q201 })));
+  await assertFails(setDoc(ref(stu()), sc({ qw: ['1a'] })));
   await assertSucceeds(getDoc(ref(t2())));
 });
 

@@ -387,7 +387,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'topicId',
                                                  'lv', 'm', 'tries', 'points', 'hp', 'downs', 'gen', 'doneAt',
-                                                 'ok', 'bad', 'run', 'updatedAt'])
+                                                 'ok', 'bad', 'run', 'qa', 'qw', 'updatedAt'])
         && request.resource.data.email == myEmail()
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
         && request.resource.data.topicId is string && request.resource.data.topicId.size() <= 60
@@ -415,7 +415,12 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAll(['bad'])
             || (request.resource.data.bad is map && request.resource.data.bad.size() <= 40))
         && (!request.resource.data.keys().hasAll(['run'])
-            || (request.resource.data.run is map && request.resource.data.run.size() <= 40));
+            || (request.resource.data.run is map && request.resource.data.run.size() <= 40))
+        // qa / qw = ทำ / ผิด ของแต่ละแบบโจทย์ (key = รหัสแบบโจทย์) ไว้หาแบบโจทย์ที่ผิดบ่อย · ไม่บังคับ
+        && (!request.resource.data.keys().hasAll(['qa'])
+            || (request.resource.data.qa is map && request.resource.data.qa.size() <= 200))
+        && (!request.resource.data.keys().hasAll(['qw'])
+            || (request.resource.data.qw is map && request.resource.data.qw.size() <= 200));
       allow delete: if isAdmin() || isMine(resource.data);
     }
 
