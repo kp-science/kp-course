@@ -771,3 +771,4 @@
 - ไฟล์: kp-home `drill/assets/{drill,auth,admin,sheet}.js`, `drill/teacher/index.html` (admin.js v=1t5qw), `drill/teacher/sheet/index.html` (sheet.js v=sheet6) · online-course `firestore.rules`, `tests/rules.test.mjs`
 - ทดสอบ: เกมจริงในเครื่องด้วย KPAUTH ปลอม (นับ qa/qw + รวมกับคลาวด์) · หน้าผล + ใบสรุปด้วยข้อมูลปลอม
 - ค้าง: **ครูต้อง Publish firestore.rules ชุดนี้** (รวม ok/bad/run + qa/qw) · ยังไม่ push kp-home · Games2 `src/` ยังไม่ได้คัดลอก
+- (ต่อ) ครู Publish firestore.rules ชุด ok/bad/run + qa/qw แล้ว 10 ธ.ค. 69 · push kp-home แล้ว
