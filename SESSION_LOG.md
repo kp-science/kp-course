@@ -747,4 +747,4 @@
   - ครูเลือก “ใช้ข้อมูลที่มีอยู่” — เกมยังไม่บันทึกอัตราตอบถูก/คำใบ้ (ถ้าจะเพิ่มต้องแก้ rules + drill.js)
 - ไฟล์: kp-home `drill/teacher/index.html` (admin.js v=1t5sheet), `drill/teacher/sheet/index.html` (ใหม่), `drill/assets/admin.js`, `drill/assets/sheet.js` (ใหม่) · สำเนาไป Games2 `src/`
 - ทดสอบ: KPAUTH ปลอมในเครื่อง ใบเกมพอดี 2 หน้า A4 · ใบพรีเทส 4 หน้า (5 หน้าเมื่อแนบเฉลย)
-- ค้าง: ยังไม่ push kp-home
+- push kp-home แล้ว (b6f4522)
