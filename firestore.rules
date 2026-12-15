@@ -28,6 +28,11 @@ rules_version = '2';
 //   /course_slips/{uid}_{cid}       — รูปสลิปการโอน (JPEG ย่อแล้วเก็บเป็นข้อความ · เห็นเฉพาะเจ้าของ/ครูเจ้าของคอร์ส/แอดมิน)
 //   /courses/{cid}/games/{lid}      — ข้อมูลเกมของบท (คำถามในเกม · JSON เป็นข้อความ) อ่านได้เหมือนเนื้อหาบท
 //   /game_scores/{uid}_{cid}_{lid}  — คะแนนเกมของนักเรียน (นักเรียนเขียนของตัวเอง · ครูเจ้าของคอร์สอ่าน/ลบ)
+//   ใบงาน (ขายเอกสาร) = เอกสาร /courses/{sid} ที่มี kind: 'sheet' → ใช้ราคา/คำขอ/สลิป/โค้ดเชิญ/enrollments ชุดเดียวกับคอร์ส
+//   /courses/{cid}/files/{fid}      — ไฟล์ของใบงาน: ลิงก์ (url) หรือ PDF ที่แบ่งชิ้น (parts) · อ่านได้เฉพาะคนมีสิทธิ์ (hasSheet)
+//   /courses/{cid}/files/{fid}/parts/{n} — ชิ้นของ PDF (base64) ชิ้นละไม่เกิน 800,000 ตัวอักษร
+//   courses.sheets = รายการใบงานที่ได้พร้อมคอร์ส (เฉพาะคอร์สมีราคา + เจ้าของเดียวกัน)
+//     นักเรียนรับเองเป็น enrollments/{uid}_{sid} by:'bundle' via:<cid> · ใช้ได้ตราบที่ยังมีสิทธิ์ในคอร์ส via
 //   enrollments / progress / requests / game_scores เก็บ owner ของคอร์สไว้ด้วย → ครูค้นด้วย where('owner','==',อีเมลตัวเอง)
 // ═══════════════════════════════════════════════════════════════
 
@@ -55,6 +60,15 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.get('courses', []).hasAny([cid, '*']);
     }
     function hasCourse(cid) { return ownsCourse(cid) || enrolled(cid) || legacyCourse(cid); }
+    // สิทธิ์ใบงาน: ซื้อ/โค้ดเชิญ/ครูให้ = มี enrollment · ได้พร้อมคอร์ส (by 'bundle') ต้องยังมีสิทธิ์ในคอร์ส via
+    // ไม่ตรวจราคา/รายการของคอร์สซ้ำตอนอ่าน — คนที่ได้ไปแล้วไม่ถูกดึงคืนเมื่อครูเปลี่ยนราคาหรือเอาใบงานออก
+    function sheetAccess(sid) {
+      let e = /databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + sid);
+      return signedIn() && exists(e)
+        && (get(e).data.get('by', '') != 'bundle'
+          || exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + get(e).data.get('via', ''))));
+    }
+    function hasSheet(sid) { return ownsCourse(sid) || sheetAccess(sid) || legacyCourse(sid); }
     // ครูที่เป็นเจ้าของ (ใช้กับ enrollments / progress / requests ที่เก็บ owner)
     function teacherOwns(data) { return isTeacher() && data.get('owner', '') == myEmail(); }
     // บทฟรีของคอร์สที่เผยแพร่แล้ว (ไม่มีบท = ไม่ฟรี)
@@ -119,6 +133,20 @@ service cloud.firestore {
         allow delete: if ownsCourse(cid);
       }
 
+      // ไฟล์ของใบงาน (ลิงก์ Drive / PDF แบ่งชิ้น) — เห็นเฉพาะคนมีสิทธิ์ · รายชื่อไฟล์ที่ไม่ลับเก็บใน courses.files
+      match /files/{fid} {
+        allow read: if hasSheet(cid);
+        allow write: if ownsCourse(cid);
+        match /parts/{n} {
+          allow read: if hasSheet(cid);
+          allow delete: if ownsCourse(cid);
+          allow create, update: if ownsCourse(cid)
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is string
+            && request.resource.data.data.size() <= 800000;
+        }
+      }
+
       // ข้อมูลรับเงิน (พร้อมเพย์) — ให้เห็นเฉพาะคนที่ล็อกอิน ไม่ให้ผู้เยี่ยมชม/บอตเห็นเบอร์ครู
       match /meta/{doc} {
         allow read: if signedIn() && (ownsCourse(cid) || courseDoc(cid).published == true);
@@ -164,6 +192,29 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/course_revoked/$(eid));
     }
 
+    // รับใบงานที่ได้พร้อมคอร์ส: มีสิทธิ์ในคอร์ส via ที่มีราคา · คอร์สระบุใบงานนี้ · เจ้าของเดียวกัน · ไม่เคยถูกถอนสิทธิ์ใบงานนี้
+    function claimingBundle(eid) {
+      let d = request.resource.data;
+      let s = courseDoc(d.courseId);
+      let c = courseDoc(d.via);
+      return signedIn()
+        && eid == request.auth.uid + '_' + d.courseId
+        && d.uid == request.auth.uid
+        && d.keys().hasOnly(['uid', 'email', 'name', 'courseId', 'owner', 'by', 'via', 'createdAt'])
+        && d.email == myEmail()
+        && d.by == 'bundle'
+        && d.via is string
+        && d.name is string
+        && d.name.size() <= 200
+        && s.get('kind', '') == 'sheet'
+        && d.owner == s.get('owner', '')
+        && c.get('owner', '') == s.get('owner', '')
+        && c.get('price', 0) > 0
+        && c.get('sheets', []).hasAny([d.courseId])
+        && exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + d.via))
+        && !exists(/databases/$(database)/documents/course_revoked/$(eid));
+    }
+
     // ── สิทธิ์เข้าเรียน: id = <uid>_<courseId> ─────
     match /enrollments/{eid} {
       allow read: if isAdmin() || isMine(resource.data) || teacherOwns(resource.data);
@@ -174,9 +225,12 @@ service cloud.firestore {
         && request.resource.data.get('contact', '').size() <= 100
         && request.resource.data.owner == ownerOf(request.resource.data.courseId))
         || redeemingInvite(eid)
-        || joiningOpenCourse(eid);
+        || joiningOpenCourse(eid)
+        || claimingBundle(eid);
       allow update: if isAdmin();
-      allow delete: if isAdmin() || teacherOwns(resource.data);
+      // นักเรียนลบสิทธิ์ใบงานแบบ bundle ของตัวเองที่ใช้ไม่ได้แล้วได้ (เก็บกวาด)
+      allow delete: if isAdmin() || teacherOwns(resource.data)
+        || (isMine(resource.data) && resource.data.get('by', '') == 'bundle');
     }
 
     // ── ความคืบหน้า: id = <uid>_<courseId> ─────────

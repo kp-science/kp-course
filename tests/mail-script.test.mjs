@@ -28,6 +28,9 @@ beforeEach(() => {
     'course_requests/s1_c1': { uid: 's1', email: 's1@mail.com', name: 'S1', courseId: 'c1', owner: T1, amount: 500 },
     'support_threads/s1': { uid: 's1', email: 's1@mail.com', name: 'S1' },
     'courses/c1': { title: 'คอร์สหนึ่ง', owner: T1 },
+    'courses/sh1': { title: 'ใบงานหนึ่ง', owner: T1, kind: 'sheet' },
+    'enrollments/s1_sh1': { uid: 's1', email: 's1@mail.com', courseId: 'sh1', owner: T1 },
+    'course_requests/s1_sh1': { uid: 's1', email: 's1@mail.com', name: 'S1', courseId: 'sh1', owner: T1, amount: 49 },
   };
   ctx = {
     MailApp: { sendEmail: m => sent.push(m), getRemainingDailyQuota: () => quota },
@@ -109,4 +112,18 @@ test('เหตุผลอยู่ในเมลไม่ผ่าน · ข�
   assert.doesNotMatch(sent[1].body, /เหตุผล/);
   quota = 0;
   assert.equal(call('tok_t1', 'revoked', 's1_c1').error, 'quota');
+});
+
+test('ใบงาน: เมลใช้คำของใบงานและลิงก์ #/s/', () => {
+  assert.equal(call('tok_t1', 'approved', 's1_sh1').ok, true);
+  assert.match(sent[0].subject, /ดาวน์โหลดใบงานได้แล้ว: ใบงานหนึ่ง/);
+  assert.match(sent[0].body, /#\/s\/sh1/);
+  assert.doesNotMatch(sent[0].body, /คอร์ส/);
+  assert.equal(call('tok_s1', 'new-request', 's1_sh1').ok, true);
+  assert.match(sent[1].subject, /คำขอซื้อใบงานใหม่/);
+  assert.equal(sent[1].to, T1);
+  // คอร์สปกติยังใช้ข้อความเดิม
+  assert.equal(call('tok_t1', 'approved', 's1_c1').ok, true);
+  assert.match(sent[2].body, /เข้าเรียนคอร์ส คอร์สหนึ่ง/);
+  assert.match(sent[2].body, /#\/c\/c1/);
 });

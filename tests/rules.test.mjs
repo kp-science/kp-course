@@ -615,3 +615,81 @@ test('กระดานอันดับแบบฝึก: ทุกคนท
   await assertFails(deleteDoc(ref(stu2())));
   await assertSucceeds(deleteDoc(ref(stu())));
 });
+
+// ── ใบงาน (ขายเอกสาร) ──
+async function seedSheets() {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'courses/sh1'), { title: 'ใบงาน 1', kind: 'sheet', owner: T1, published: true, price: 49 });
+    await setDoc(doc(db, 'courses/sh2'), { title: 'ใบงาน ครูสอง', kind: 'sheet', owner: T2, published: true, price: 49 });
+    await setDoc(doc(db, 'courses/sh1/files/f1'), { type: 'link', url: 'https://drive.google.com/x' });
+    await setDoc(doc(db, 'courses/sh1/files/f2'), { type: 'pdf', parts: 1 });
+    await setDoc(doc(db, 'courses/sh1/files/f2/parts/0'), { data: 'JVBERi0x' });
+    // คอร์สมีราคาของครูหนึ่ง แถม sh1 (และพยายามแถม sh2 ของครูสอง)
+    await setDoc(doc(db, 'courses/paid'), { title: 'คอร์สมีราคา', owner: T1, published: true, price: 990, sheets: ['sh1', 'sh2'] });
+    await setDoc(doc(db, 'courses/freec'), { title: 'คอร์สฟรี', owner: T1, published: true, price: 0, sheets: ['sh1'] });
+    await setDoc(doc(db, 'enrollments/s1_paid'), { uid: 's1', email: 's1@mail.com', name: 'S1', courseId: 'paid', owner: T1 });
+    await setDoc(doc(db, 'enrollments/s2_freec'), { uid: 's2', email: 's2@mail.com', name: 'S2', courseId: 'freec', owner: T1 });
+  });
+}
+const bundle = (uid, email, sid, via, owner = T1) => ({ uid, email, name: 'N', courseId: sid, owner, by: 'bundle', via });
+
+test('ใบงาน: ไฟล์อ่านได้เฉพาะคนมีสิทธิ์ · ผู้เยี่ยมชม/ยังไม่ซื้ออ่านไม่ได้ · เจ้าของเขียนได้', async () => {
+  await seedSheets();
+  await assertSucceeds(getDoc(doc(guest(), 'courses/sh1')));            // หน้าร้านเห็นได้
+  await assertFails(getDoc(doc(guest(), 'courses/sh1/files/f1')));
+  await assertFails(getDoc(doc(stu(), 'courses/sh1/files/f1')));         // ยังไม่ได้รับ
+  await assertFails(getDoc(doc(stu(), 'courses/sh1/files/f2/parts/0')));
+  await assertSucceeds(getDoc(doc(t1(), 'courses/sh1/files/f1')));
+  await assertFails(getDoc(doc(t2(), 'courses/sh1/files/f1')));
+  await assertSucceeds(setDoc(doc(t1(), 'courses/sh1/files/f3/parts/0'), { data: 'x'.repeat(800000) }));
+  await assertFails(setDoc(doc(t1(), 'courses/sh1/files/f3/parts/1'), { data: 'x'.repeat(800001) }));
+  await assertFails(setDoc(doc(t1(), 'courses/sh1/files/f3/parts/2'), { data: 'x', other: 1 }));
+  await assertFails(setDoc(doc(t2(), 'courses/sh1/files/f4'), { type: 'link', url: 'x' }));
+  await assertFails(setDoc(doc(stu(), 'courses/sh1/files/f4'), { type: 'link', url: 'x' }));
+  // ซื้อแล้ว (ครูอนุมัติ = enrollment ปกติ) อ่านได้
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'enrollments/s1_sh1'), { uid: 's1', email: 's1@mail.com', name: 'S1', courseId: 'sh1', owner: T1 }));
+  await assertSucceeds(getDoc(doc(stu(), 'courses/sh1/files/f1')));
+  await assertSucceeds(getDoc(doc(stu(), 'courses/sh1/files/f2/parts/0')));
+});
+
+test('ใบงานพร้อมคอร์ส: รับได้เมื่อมีสิทธิ์ในคอร์สมีราคาที่แถมใบงานนี้ · คอร์สฟรี/ครูต่างคน/ไม่มีสิทธิ์ไม่ได้', async () => {
+  await seedSheets();
+  // ไม่ได้มีสิทธิ์ในคอร์ส
+  await assertFails(setDoc(doc(stu2(), 'enrollments/s2_sh1'), bundle('s2', 's2@mail.com', 'sh1', 'paid')));
+  // คอร์สฟรีไม่ปลดล็อก
+  await assertFails(setDoc(doc(stu2(), 'enrollments/s2_sh1'), bundle('s2', 's2@mail.com', 'sh1', 'freec')));
+  // ใบงานของครูอีกคนแถมในคอร์สตัวเองไม่ได้
+  await assertFails(setDoc(doc(stu(), 'enrollments/s1_sh2'), bundle('s1', 's1@mail.com', 'sh2', 'paid', T2)));
+  // owner ผิด / ชื่อ by ผิด / มีฟิลด์เกิน
+  await assertFails(setDoc(doc(stu(), 'enrollments/s1_sh1'), bundle('s1', 's1@mail.com', 'sh1', 'paid', T2)));
+  await assertFails(setDoc(doc(stu(), 'enrollments/s1_sh1'), { ...bundle('s1', 's1@mail.com', 'sh1', 'paid'), by: 'admin' }));
+  await assertFails(setDoc(doc(stu(), 'enrollments/s1_sh1'), { ...bundle('s1', 's1@mail.com', 'sh1', 'paid'), contact: 'x' }));
+  // รับให้คนอื่นไม่ได้
+  await assertFails(setDoc(doc(stu(), 'enrollments/s2_sh1'), bundle('s2', 's2@mail.com', 'sh1', 'paid')));
+  // คอร์ส (ไม่ใช่ใบงาน) รับแบบ bundle ไม่ได้
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), 'courses/paid'), { sheets: ['sh1', 'c1'] }));
+  await assertFails(setDoc(doc(stu(), 'enrollments/s1_c1x'), bundle('s1', 's1@mail.com', 'c1', 'paid')));
+  // ถูกต้อง
+  await assertSucceeds(setDoc(doc(stu(), 'enrollments/s1_sh1'), bundle('s1', 's1@mail.com', 'sh1', 'paid')));
+  await assertSucceeds(getDoc(doc(stu(), 'courses/sh1/files/f1')));
+  // ครูเปลี่ยนราคาเป็น 0 / เอาใบงานออก → คนที่ได้แล้วยังอ่านได้
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), 'courses/paid'), { price: 0, sheets: [] }));
+  await assertSucceeds(getDoc(doc(stu(), 'courses/sh1/files/f2/parts/0')));
+  // ถอนสิทธิ์คอร์ส → ใบงานที่ได้พร้อมคอร์สอ่านไม่ได้ · นักเรียนลบรายการ bundle ของตัวเองได้
+  await env.withSecurityRulesDisabled(ctx => deleteDoc(doc(ctx.firestore(), 'enrollments/s1_paid')));
+  await assertFails(getDoc(doc(stu(), 'courses/sh1/files/f1')));
+  await assertSucceeds(deleteDoc(doc(stu(), 'enrollments/s1_sh1')));
+});
+
+test('ใบงานพร้อมคอร์ส: ถูกถอนสิทธิ์ใบงานแล้วรับซ้ำไม่ได้ · ลบสิทธิ์ใบงานที่ซื้อเองไม่ได้ · ครูเจ้าของเห็นรายการ', async () => {
+  await seedSheets();
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'course_revoked/s1_sh1'), { uid: 's1', courseId: 'sh1', owner: T1, reason: 'x' });
+    await setDoc(doc(ctx.firestore(), 'enrollments/s2_sh1'), { uid: 's2', email: 's2@mail.com', name: 'S2', courseId: 'sh1', owner: T1 });
+  });
+  await assertFails(setDoc(doc(stu(), 'enrollments/s1_sh1'), bundle('s1', 's1@mail.com', 'sh1', 'paid')));
+  await assertFails(deleteDoc(doc(stu2(), 'enrollments/s2_sh1')));   // ซื้อเอง ลบเองไม่ได้
+  await assertFails(deleteDoc(doc(stu2(), 'enrollments/s2_freec')));  // สิทธิ์คอร์สปกติ ลบเองไม่ได้
+  await assertSucceeds(getDocs(query(collection(t1(), 'enrollments'), where('owner', '==', T1))));
+});

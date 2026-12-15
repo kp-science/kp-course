@@ -403,6 +403,27 @@ body.lesson-dark main,body.lesson-dark footer{position:relative;z-index:1}
 .lesson-dark .res b{color:var(--on-dark)}.lesson-dark .res small{color:var(--on-dark-2)}
 .lesson-dark .res .btn:not(.solid){background:#2c2c2e;color:var(--on-dark)}
 .lesson-dark .lock{background:#1d1d1f}
+.kc-doc{position:absolute;left:14px;bottom:14px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(0,0,0,.38);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* หน้าใบงาน */
+.sheet-top{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:center;margin:22px 0 30px}
+.sheet-cover{position:relative;aspect-ratio:16/10;border-radius:20px;overflow:hidden;background:#1d1d1f;--kc:#64d2ff}
+.sheet-cover img.art{width:100%;height:100%;object-fit:cover;display:block}
+.sheet-info .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.sheet-sum{font-size:18px;line-height:1.6;color:var(--on-dark)}
+.sheet-info .sub{margin-top:10px;color:var(--on-dark-2)}.sheet-info .link{color:#2997ff}
+.sheet-h{font:600 21px/1.35 var(--head);color:var(--on-dark);margin:26px 0 12px}
+#app .wrap.view .lock#sheetLock{margin-top:28px}
+.res .ri svg{display:block}
+.lesson-dark .res .ri{color:#64d2ff}
+@media (max-width:720px){.sheet-top{grid-template-columns:1fr;gap:18px}}
+/* เอกสารประกอบในสารบัญคอร์ส */
+.toc-docs{margin:0 12px 10px;padding:10px 6px;border-radius:14px;background:var(--surface2)}
+.toc-docs>b{display:block;font:600 13px var(--body);color:var(--muted);padding:0 8px 6px}
+.toc-docs a{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;color:inherit;text-decoration:none;font-size:15px;line-height:1.4}
+.toc-docs a:hover{background:var(--surface3)}
+.toc-docs .i{flex:none;color:var(--accent)}.toc-docs .t{flex:1;min-width:0}
+.toc-docs small{display:block;color:var(--muted);font-size:12.5px}
+.lesson-dark .toc-docs{background:#2c2c2e}.lesson-dark .toc-docs a:hover{background:#3a3a3c}.lesson-dark .toc-docs .i{color:#64d2ff}
 .lock{scroll-margin-top:64px}
 .chat{max-width:760px}
 .chat .prevlink{display:inline-block;margin-bottom:10px}
@@ -648,6 +669,7 @@ footer a{color:var(--link);text-decoration:none}
   <nav class="nav">
     <a href="#/" class="on" id="navHome">หน้าแรก</a>
     <a href="#/courses" id="navCourses">คอร์สทั้งหมด</a>
+    <a href="#/sheets" id="navSheets">ใบงาน</a>
     <a href="#/my" id="navMy" class="hide">คอร์สของฉัน</a>
     <a href="#/inbox" id="navInbox" class="hide">กล่องข้อความ<span class="nbadge hide" data-inbox-n></span></a>
     <a href="https://kp-science.github.io/physics-simulations/" target="_blank" rel="noopener">Simulation ↗</a>
@@ -666,7 +688,8 @@ footer a{color:var(--link);text-decoration:none}
       <div class="mh"><b id="mName"></b><small id="mEmail"></small></div>
       <a href="#/" role="menuitem">หน้าแรกของฉัน</a>
       <a href="#/courses" role="menuitem">คอร์สทั้งหมด</a>
-      <a href="#/my" role="menuitem">คอร์สของฉัน</a>
+      <a href="#/sheets" role="menuitem">ใบงาน · เอกสาร</a>
+      <a href="#/my" role="menuitem">คอร์สและเอกสารของฉัน</a>
       <a href="#/inbox" role="menuitem">กล่องข้อความ<span class="nbadge hide" data-inbox-n></span></a>
       <a href="#/support" id="mSupport" role="menuitem">ติดต่อแอดมิน</a>
       <a href="admin.html" class="hide" id="mStaff" role="menuitem">ห้องครู</a>
@@ -733,7 +756,7 @@ footer a{color:var(--link);text-decoration:none}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="course-core.js?v=25"></script>
+<script src="course-core.js?v=27"></script>
 <script>
 (function () {
 const { esc, safeUrl, embedSrc, renderBody, typeset, splitSims, ICON } = KPC;
@@ -741,7 +764,10 @@ const $ = id => document.getElementById(id);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmtDate = ts => { try { const d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : ''; } catch (e) { return ''; } };
 function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 'toast show' + (bad ? ' bad' : ''); clearTimeout(t._h); t._h = setTimeout(() => t.className = 'toast', 2800); }
-const courseUrl = (c, n) => '#/c/' + encodeURIComponent(c.id) + (n ? '/' + n : '');
+const courseUrl = (c, n) => KPC.isSheet(c) ? '#/s/' + encodeURIComponent(c.id) : '#/c/' + encodeURIComponent(c.id) + (n ? '/' + n : '');
+const isSheet = c => KPC.isSheet(c);
+const DOC_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
+const LINK_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 
 /* ===================== ปกคอร์ส: คลื่นเคลื่อนไหวสีตามวิชา (ถ้าครูใส่ภาพปก ภาพครูทับด้านบน) ===================== */
 const PAL = { 'ฟิสิกส์': ['#0a84ff', '#64d2ff'], 'ดาราศาสตร์': ['#a66cff', '#ff8ec4'], 'เคมี': ['#00c7a8', '#7df0c8'], 'ชีววิทยา': ['#34c759', '#c4ec6a'] };
@@ -775,7 +801,7 @@ function ring(pct, s) {
 const medal = pct => pct >= 100 ? '<span class="medal done">เรียนครบแล้ว!</span>' : pct >= 75 ? '<span class="medal">อีกนิดเดียว</span>' : pct >= 50 ? '<span class="medal">ผ่านครึ่งทางแล้ว</span>' : pct >= 25 ? '<span class="medal">เริ่มได้สวย</span>' : '';
 
 /* ===================== สถานะ ===================== */
-const S = { courses: null, listErr: '', progress: {}, request: {}, rejected: {}, alerts: {}, threads: [], support: null, news: [], lessonCache: {} };
+const S = { courses: null, sheets: [], listErr: '', progress: {}, request: {}, rejected: {}, alerts: {}, threads: [], support: null, news: [], lessonCache: {} };
 let renderSeq = 0, CUR = null;
 
 // ประกาศล่าสุดของคอร์สที่เรียนอยู่ (ไม่รวมคอร์สที่ตัวเองสอน)
@@ -799,9 +825,10 @@ async function loadAlerts() {
 }
 const alertText = c => { const a = S.alerts[c.id]; return a ? [a.req ? 'คำขอ ' + a.req : '', a.fresh ? 'นักเรียนใหม่ ' + a.fresh : '', a.msg ? 'ข้อความ ' + a.msg : ''].filter(Boolean).join(' · ') : ''; };
 async function loadCourses() {
-  try { S.courses = await KPC.listCourses(); S.listErr = ''; }
+  // ใบงาน (kind 'sheet') อยู่ใน courses เหมือนกัน แต่แสดงแยก
+  try { const all = await KPC.listCourses(); S.courses = all.filter(c => !isSheet(c)); S.sheets = all.filter(isSheet); S.listErr = ''; }
   catch (e) {
-    S.courses = [];
+    S.courses = []; S.sheets = [];
     S.listErr = e.code === 'permission-denied' ? 'ยังเปิดอ่านคอร์สไม่ได้ (ตั้งค่า Firestore rules ยังไม่เสร็จ)'
       : e.code === 'unavailable' ? 'เชื่อมต่อฐานข้อมูลคอร์สไม่ได้ — ลองปิดตัวบล็อกโฆษณาหรือ VPN หรือเปลี่ยนเครือข่าย แล้วกดลองใหม่'
       : 'โหลดรายการคอร์สไม่สำเร็จ: ' + (e.message || e);
@@ -811,13 +838,20 @@ async function loadCourses() {
 async function loadUserCourseState(list) {
   if (!KPC.user()) return;
   await Promise.all(list.map(async c => {
-    if (KPC.canCourse(c.id, c)) { const p = await KPC.getProgress(c.id); if (p !== undefined) S.progress[c.id] = p; }
+    if (isSheet(c) ? KPC.canSheet(c) : KPC.canCourse(c.id, c)) { if (isSheet(c)) return; const p = await KPC.getProgress(c.id); if (p !== undefined) S.progress[c.id] = p; }
     else {
       S.request[c.id] = await KPC.getMyRequest(c.id);
       S.rejected[c.id] = S.request[c.id] ? null : await KPC.getMyRejection(c.id);
     }
   }));
 }
+// รับใบงานที่ได้พร้อมคอร์สมีราคา (เงียบ) แล้วค่อยวาด · ได้ใหม่ = บอกครั้งเดียว
+async function claimBundles() {
+  if (!KPC.user() || KPC.isStaff()) return;
+  const got = await KPC.claimBundles(S.courses || [], S.sheets || []).catch(() => []);
+  if (got.length) toast('ได้รับใบงานพร้อมคอร์สแล้ว: ' + got.map(x => x.title).join(', '));
+}
+const allItems = () => (S.courses || []).concat(S.sheets || []);
 const doneOf = c => ((S.progress[c.id] || {}).done || []).filter(x => (c.outline || []).some(l => l.id === x));
 const pctOf = c => { const o = c.outline || []; return o.length ? Math.round(doneOf(c).length / o.length * 100) : 0; };
 // บทที่ควรเรียนต่อ: บทล่าสุดถ้ายังไม่จบ ไม่งั้นบทถัดไปที่ยังไม่ได้ติ๊ก
@@ -850,6 +884,7 @@ document.addEventListener('click', e => {
   document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x.dataset.view === VIEW));
 });
 function card(c) {
+  if (isSheet(c)) return sheetCard(c);
   const o = c.outline || [], n = o.length, free = o.filter(l => l.free).length, ffi = o.findIndex(l => l.free);
   const user = KPC.user(), ok = KPC.canCourse(c.id, c), own = KPC.ownsCourse(c), pct = pctOf(c), track = ok && user && !own;
   const st = own && alertText(c) ? ['warn', alertText(c)] : c.published === false ? ['warn', 'ร่าง'] : own ? ['own', 'คอร์สที่ฉันสอน']
@@ -877,6 +912,26 @@ function card(c) {
           : `<div class="kc-meta"><span>${n} บทเรียน</span>${free && !ok ? `<span>ฟรี ${free} บท</span>` : ''}</div>`}
       </div>
       <div class="kc-foot">${foot}<span class="kc-cta">${esc(cta)}</span></div>
+    </div></a>`;
+}
+// การ์ดใบงาน: ใช้หน้าตา .kc เดียวกับคอร์ส
+function sheetCard(c) {
+  const user = KPC.user(), own = KPC.ownsCourse(c), has = KPC.canSheet(c), F = c.files || [];
+  const en = KPC.enrollDocs.find(d => d.courseId === c.id);
+  const st = c.published === false ? ['warn', 'ร่าง'] : own ? ['own', 'ใบงานที่ฉันขาย'] : has ? ['ok', en && en.by === 'bundle' ? 'ได้พร้อมคอร์ส' : 'มีแล้ว']
+    : user && S.request[c.id] ? ['warn', 'รอครูอนุมัติ'] : user && S.rejected[c.id] ? ['warn', S.rejected[c.id].kind === 'revoke' ? 'ถูกถอนสิทธิ์ ดูเหตุผล' : 'คำขอไม่ผ่าน ดูเหตุผล'] : null;
+  const tag = ['ใบงาน', c.subject, c.level].filter(Boolean).join(' · ');
+  const meta = [F.length ? F.length + ' ไฟล์' : '', c.pages ? c.pages + ' หน้า' : ''].filter(Boolean);
+  return `<a class="kc" href="${courseUrl(c)}" style="--kc:${palOf(c)[1]}">
+    <div class="kc-cover">${coverArt(c)}<span class="kc-doc">${DOC_ICON}</span>${st ? `<span class="kc-tag ${st[0]}">${st[1]}</span>` : ''}</div>
+    <div class="kc-body">
+      <div class="kc-main">
+        <div class="kc-sub">${esc(tag)}${st ? `<span class="kc-st ${st[0]}"> · ${st[1]}</span>` : ''}</div>
+        <h3>${esc(c.title)}</h3>
+        ${c.summary ? `<p class="kc-sum">${esc(c.summary)}</p>` : ''}
+        <div class="kc-meta">${meta.map(x => `<span>${x}</span>`).join('')}</div>
+      </div>
+      <div class="kc-foot">${has || own ? '<span></span>' : `<span class="kc-price">${c.price > 0 ? KPC.baht(c.price) : 'ฟรี'}</span>`}<span class="kc-cta">${has || own ? 'เปิดใบงาน' : c.price > 0 ? 'ดูใบงาน' : 'รับฟรี'}</span></div>
     </div></a>`;
 }
 const grid = list => `<div class="kc-grid${VIEW === 'list' ? ' list' : ''}">${list.map(card).join('')}</div>`;
@@ -942,6 +997,7 @@ function homeGuest() {
     <div class="cine-hint">เลื่อนลง</div>
   </header>
   ${L.length ? kcSection('คอร์สที่เปิดสอน', 'เลือกเรื่องที่อยากเข้าใจ', L) : `<section class="kc-sec cine-dark">${emptyList()}</section>`}
+  ${kcSection('ใบงาน · เอกสาร', 'ใบงานและเอกสารประกอบการเรียน', S.sheets || [], 'ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด')}
   <section class="cine-stmt cine-dark" id="cineStmt"><div class="pin"><p>${stmt}</p></div></section>
   <div class="cine-after"><div class="tiles bleed">
   <section class="tile full hero-tile">
@@ -1080,7 +1136,7 @@ function homeUser() {
   const L = S.courses || [], role = KPC.role;
   const teach = L.filter(c => KPC.ownsCourse(c) && role === 'teacher');
   const mine = L.filter(c => KPC.canCourse(c.id, c) && !teach.includes(c) && role !== 'admin');
-  const pending = L.filter(c => !KPC.canCourse(c.id, c) && S.request[c.id]);
+  const pending = L.filter(c => !KPC.canCourse(c.id, c) && S.request[c.id]).concat((S.sheets || []).filter(c => !KPC.canSheet(c) && S.request[c.id]));
   const active = mine.filter(c => pctOf(c) < 100);
   const recent = (active.length ? active : mine).map(c => ({ c, p: S.progress[c.id] || {} }))
     .sort((x, y) => ((y.p.lastAt && y.p.lastAt.seconds) || 0) - ((x.p.lastAt && x.p.lastAt.seconds) || 0))[0];
@@ -1118,6 +1174,7 @@ function homeUser() {
   ${pending.length ? `<section class="kc-sec cine-dark"><div class="kc-h row"><div><h2>รอครูอนุมัติ</h2><p>ครูอนุมัติแล้วคอร์สจะขึ้นใน “คอร์สของฉัน”</p></div><button class="btn sm" type="button" data-recheck>ตรวจอีกครั้ง</button></div>
     <div class="pend">${pending.map(c => `<div class="pend-i"><span class="pill warn">${S.request[c.id].amount ? 'รอตรวจยอด ' + KPC.baht(S.request[c.id].amount) : 'รออนุมัติ'}</span><b>${esc(c.title)}</b><span class="sub">ส่งเมื่อ ${esc(fmtDate(S.request[c.id].createdAt) || 'เมื่อสักครู่')}</span><span class="sp"></span><a class="btn xs" href="${courseUrl(c)}">ดูคอร์ส</a></div>`).join('')}</div></section>` : ''}
   ${kcSection('', mine.length || teach.length ? 'คอร์สอื่นที่เปิดสอน' : 'เลือกคอร์สที่อยากเรียน', others, role === 'student' ? 'เปิดคอร์สแล้วกด “ขอสิทธิ์จากครู”' : '')}
+  ${kcSection('', 'ใบงานและเอกสาร', S.sheets || [], 'ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด')}
   ${!L.length ? `<section class="kc-sec cine-dark">${emptyList()}</section>` : ''}`;
 }
 
@@ -1146,17 +1203,21 @@ function renderMy() {
   const L = S.courses || [];
   const mine = L.filter(c => KPC.canCourse(c.id, c) && !KPC.ownsCourse(c));
   const teach = L.filter(c => KPC.ownsCourse(c));
-  const waiting = L.filter(c => !KPC.canCourse(c.id, c) && (S.request[c.id] || S.rejected[c.id]));
+  const SH = S.sheets || [], myDocs = SH.filter(c => KPC.canSheet(c) && !KPC.ownsCourse(c));
+  const waiting = L.filter(c => !KPC.canCourse(c.id, c) && (S.request[c.id] || S.rejected[c.id]))
+    .concat(SH.filter(c => !KPC.canSheet(c) && (S.request[c.id] || S.rejected[c.id])));
   const body = kcSection('', 'กำลังเรียน', mine.filter(c => pctOf(c) < 100))
     + kcSection('', 'เรียนครบแล้ว', mine.filter(c => pctOf(c) >= 100))
+    + kcSection('', 'เอกสารของฉัน', myDocs, 'กดเข้าไปดาวน์โหลดซ้ำได้ตลอด')
     + kcSection('', 'รอครูอนุมัติหรือไม่ผ่าน', waiting, 'ดูเหตุผลและสถานะได้ในกล่องข้อความ')
-    + kcSection('', 'คอร์สที่ฉันสอน', teach);
+    + kcSection('', 'คอร์สที่ฉันสอน', teach)
+    + kcSection('', 'ใบงานที่ฉันขาย', SH.filter(c => KPC.ownsCourse(c)));
   $('app').innerHTML = `
   <header class="cine-hero short cine-dark all-hero">
     <div class="orb a"></div><div class="orb b"></div>${waveBand()}
     <div class="cine-in">
       <h1 class="intro" style="--d:.1s">คอร์ส<span class="grad">ของฉัน</span></h1>
-      <p class="deck intro" style="--d:.3s">${mine.length ? mine.length + ' คอร์สที่เรียนได้' : 'เลือกคอร์สที่อยากเรียน แล้วกดสมัครเรียน'}</p>
+      <p class="deck intro" style="--d:.3s">${mine.length || myDocs.length ? [mine.length ? mine.length + ' คอร์สที่เรียนได้' : '', myDocs.length ? myDocs.length + ' ใบงาน' : ''].filter(Boolean).join(' · ') : 'เลือกคอร์สที่อยากเรียน แล้วกดสมัครเรียน'}</p>
     </div>
   </header>
   ${body || `<section class="kc-sec cine-dark"><div class="empty">ยังไม่มีคอร์ส<div style="margin-top:14px"><a class="btn solid sm" href="#/courses">ดูคอร์สทั้งหมด</a></div></div></section>`}`;
@@ -1172,10 +1233,11 @@ const inboxSeen = () => { try { return Number(localStorage.getItem(inboxSeenKey(
 const secOf = ts => (ts && ts.seconds) || Date.now() / 1000;
 function inboxItems() {
   const out = [];
-  (S.courses || []).filter(c => !KPC.ownsCourse(c)).forEach(c => {
-    const en = KPC.enrollDocs.find(d => d.courseId === c.id), req = S.request[c.id], rj = S.rejected[c.id];
-    if (KPC.canCourse(c.id, c)) {
-      if (en) out.push({ c, tone: 'ok', label: en.by === 'invite' ? 'ใช้โค้ดเชิญแล้ว' : en.by === 'open' ? 'สมัครเรียนแล้ว' : 'อนุมัติแล้ว', text: 'คุณเข้าเรียนคอร์สนี้ได้แล้ว', at: en.createdAt, notify: true });
+  allItems().filter(c => !KPC.ownsCourse(c)).forEach(c => {
+    const en = KPC.enrollDocs.find(d => d.courseId === c.id), req = S.request[c.id], rj = S.rejected[c.id], sh = isSheet(c);
+    if (sh ? KPC.canSheet(c) : KPC.canCourse(c.id, c)) {
+      if (en && sh) out.push({ c, tone: 'ok', label: en.by === 'bundle' ? 'ได้ใบงานพร้อมคอร์ส' : en.by === 'invite' ? 'ใช้โค้ดเชิญแล้ว' : en.by === 'open' ? 'รับใบงานแล้ว' : 'อนุมัติแล้ว', text: 'ดาวน์โหลดใบงานนี้ได้แล้ว', at: en.createdAt, notify: en.by !== 'bundle' });
+      else if (en) out.push({ c, tone: 'ok', label: en.by === 'invite' ? 'ใช้โค้ดเชิญแล้ว' : en.by === 'open' ? 'สมัครเรียนแล้ว' : 'อนุมัติแล้ว', text: 'คุณเข้าเรียนคอร์สนี้ได้แล้ว', at: en.createdAt, notify: true });
     } else if (req) out.push({ c, tone: 'warn', label: req.amount ? 'รอตรวจยอด' : 'รออนุมัติ', text: req.amount ? `แจ้งโอน ${KPC.baht(req.amount)} แล้ว ครูกำลังตรวจสอบ` : 'ส่งคำขอแล้ว รอครูอนุมัติ', at: req.createdAt, notify: false });
     else if (rj) out.push({ c, tone: 'bad', label: rj.kind === 'revoke' ? 'ถูกถอนสิทธิ์' : 'คำขอไม่ผ่าน', text: rj.reason ? 'เหตุผลจากครู: ' + rj.reason : 'ครูไม่ได้ระบุเหตุผล', at: rj.createdAt, notify: true });
   });
@@ -1207,7 +1269,7 @@ async function renderInbox() {
   <section class="kc-sec cine-dark"><div class="msgs">${KPC.role !== 'admin' ? '<div class="msgs-top"><a class="btn sm" href="#/support">ติดต่อแอดมิน</a></div>' : ''}${items.length ? items.map(x => `<article class="msg${isNew(x) ? ' new' : ''}">
       <div class="bd"><div class="top"><span class="pill ${x.tone}">${esc(x.label)}</span>${isNew(x) ? '<span class="nbadge">ใหม่</span>' : ''}<small>${esc(fmtDate(x.at) || 'เมื่อสักครู่')}</small></div>
         <h3>${esc(x.c.title)}</h3><p>${esc(x.text)}</p></div>
-      ${x.chat ? `<a class="btn sm" href="${x.chat}">เปิดข้อความ</a>` : `<a class="btn sm" href="${courseUrl(x.c)}">${x.tone === 'ok' ? 'เข้าเรียน' : 'ดูคอร์ส'}</a>`}</article>`).join('') : '<div class="empty">ยังไม่มีข้อความ</div>'}</div></section>`;
+      ${x.chat ? `<a class="btn sm" href="${x.chat}">เปิดข้อความ</a>` : `<a class="btn sm" href="${courseUrl(x.c)}">${isSheet(x.c) ? 'เปิดใบงาน' : x.tone === 'ok' ? 'เข้าเรียน' : 'ดูคอร์ส'}</a>`}</article>`).join('') : '<div class="empty">ยังไม่มีข้อความ</div>'}</div></section>`;
   KPC.motion($('app'), '.msg');
   try { localStorage.setItem(inboxSeenKey(), String(Date.now() / 1000)); } catch (e) { /* ข้าม */ }
   updateInboxBadge();
@@ -1258,9 +1320,17 @@ function tocHtml(c, i) {
     return `<button type="button" class="${j === i ? 'on' : ''}${d ? ' done' : ''}" data-go="${courseUrl(c, j + 1)}"><span class="n">${d ? '✓' : j + 1}</span><span class="t">${esc(l.title)}</span>${locked ? '<span class="lk" aria-label="ล็อก">🔒</span>' : !ok && l.free ? '<span class="d free">ฟรี</span>' : l.dur ? `<span class="d">${esc(l.dur)}</span>` : ''}</button>`;
   };
   return `<div class="toc-h"><b>สารบัญ<small>${outline.length} บท${track ? ` · เรียนแล้ว ${done.length}` : ''}</small></b>${track ? ring(pctOf(c), 46) : ''}</div>
+    ${courseDocs(c)}
     ${units.map((u, ui) => u.name ? `<details class="unit"${u.items.some(([, j]) => j === i) || units.length < 4 ? ' open' : ''}><summary><span class="un">${ui + 1}.</span><span class="ut">${esc(u.name.replace(/^\d+\s*[.·:-]?\s*/, ''))}</span><small>${u.items.length} บท</small></summary>${u.items.map(row).join('')}</details>` : u.items.map(row).join('')).join('')}`;
 }
 
+// เอกสารประกอบของคอร์ส (ใบงานที่ครูติ๊กแถม) — คอร์สมีราคา: มีสิทธิ์เรียน = ได้ใบงาน · คอร์สฟรี: ซื้อแยก
+function courseDocs(c) {
+  const list = (c.sheets || []).map(id => (S.sheets || []).find(x => x.id === id)).filter(x => x && x.owner === c.owner);
+  if (!list.length) return '';
+  const note = x => KPC.canSheet(x) ? 'ดาวน์โหลดได้' : c.price > 0 ? 'ได้เมื่อมีสิทธิ์เรียนคอร์สนี้' : x.price > 0 ? KPC.baht(x.price) : 'ฟรี';
+  return `<div class="toc-docs"><b>เอกสารประกอบ</b>${list.map(x => `<a href="${courseUrl(x)}"><span class="i">${DOC_ICON}</span><span class="t">${esc(x.title)}<small>${note(x)}</small></span></a>`).join('')}</div>`;
+}
 const isOpenCourse = c => !!c.openEnroll && !(c.price > 0);
 function lockPanel(c) {
   const user = KPC.user(), req = S.request[c.id], paid = c.price > 0, open = isOpenCourse(c), revoked = (S.rejected[c.id] || {}).kind === 'revoke';
@@ -1271,15 +1341,7 @@ function lockPanel(c) {
     ? `<div class="ic">🔑</div><h3>คอร์สนี้ราคา ${KPC.baht(c.price)}</h3><p>สมัครบัญชีฟรีก่อน แล้วชำระผ่านพร้อมเพย์ ครูตรวจยอดแล้วจะเปิดทุกบทให้</p>${(c.outline || []).some(l => l.free) ? '<span class="hand">ระหว่างนี้ลองบทที่เขียนว่า “ฟรี” ในสารบัญได้เลย</span>' : ''}<div class="row"><button class="btn solid" type="button" data-login="register">สมัครฟรี</button><button class="btn" type="button" data-login="login">มีบัญชีแล้ว</button></div>`
     : `<div class="ic">🔑</div><h3>สมัครฟรีเพื่อเรียนบทนี้</h3><p>บทนี้สำหรับนักเรียนในคอร์ส สมัครบัญชีฟรี แล้วกด “ขอสิทธิ์จากครู”</p>${(c.outline || []).some(l => l.free) ? '<span class="hand">ระหว่างนี้ลองบทที่เขียนว่า “ฟรี” ในสารบัญได้เลย</span>' : ''}<div class="row"><button class="btn solid" type="button" data-login="register">สมัครฟรี</button><button class="btn" type="button" data-login="login">มีบัญชีแล้ว</button></div>`;
   else if (req) inner = `<div class="ic">⏳</div><h3>${req.amount ? `แจ้งโอน ${KPC.baht(req.amount)} แล้ว รอครูตรวจยอด` : 'ส่งคำขอแล้ว รอครูอนุมัติ'}</h3><p>ส่งเมื่อ ${esc(fmtDate(req.createdAt) || 'เมื่อสักครู่')} ในชื่อ <b>${esc(user.email)}</b>${req.payRef ? ` · อ้างอิง “${esc(req.payRef)}”` : ''} พอครูอนุมัติ บทเรียนจะเปิดให้ทันที</p><div class="row"><button class="btn solid sm" type="button" data-recheck>ตรวจสิทธิ์อีกครั้ง</button><button class="btn bad sm" type="button" data-cancel="${esc(c.id)}">ยกเลิกคำขอ</button></div>`;
-  else if (paid) inner = `<div class="ic">💳</div><h3>ชำระ ${KPC.baht(c.price)} เพื่อเรียนคอร์สนี้</h3><p>จ่ายครั้งเดียว เปิดทุกบท · ครูตรวจยอดแล้วอนุมัติให้บัญชี <b>${esc(user.email)}</b></p>
-    <div class="pay"><div class="qr" id="payQr"><div class="qr-h"><span>Thai QR · พร้อมเพย์</span></div><div class="qr-b"><div class="skel" style="width:150px;height:150px"></div></div></div>
-      <div class="pay-s"><ol><li>สแกน QR ด้วยแอปธนาคาร (ยอดเงินใส่ไว้ให้แล้ว)</li><li>โอนเสร็จ แคปหน้าจอสลิป แล้วแนบรูปด้านล่าง</li><li>กด “แจ้งชำระเงินแล้ว” แล้วรอครูอนุมัติ</li></ol>
-        <div id="payNote"></div>
-        <div class="field"><label for="paySlip">รูปสลิปการโอน</label><input type="file" id="paySlip" accept="image/*"><div class="slip-prev" id="slipPrev"></div><small class="sub">สลิปนี้เห็นเฉพาะคุณ ครูผู้สอน และแอดมิน</small></div>
-        <div class="field"><label for="reqContact">เบอร์โทรหรือ LINE สำหรับติดต่อกลับ</label><input type="text" id="reqContact" maxlength="100" placeholder="เช่น 081-234-5678 หรือ LINE: kp-student"><small class="sub">เห็นเฉพาะครูผู้สอนและแอดมิน</small></div>
-        <div class="field"><label for="payRef">เวลาโอน / เลขอ้างอิง (ไม่บังคับ)</label><input type="text" id="payRef" maxlength="100" placeholder="เช่น 14:05 · ref 8A21"></div>
-        <div class="field"><label for="reqNote">ชื่อ · ห้อง · โรงเรียน (ไม่บังคับ)</label><input type="text" id="reqNote" maxlength="300" placeholder="ด.ญ. ใจดี เรียนดี ม.4/2"></div>
-        <button class="btn solid" type="button" data-request="${esc(c.id)}" data-paid>แจ้งชำระเงินแล้ว</button></div></div>`;
+  else if (paid) inner = `<div class="ic">💳</div><h3>ชำระ ${KPC.baht(c.price)} เพื่อเรียนคอร์สนี้</h3><p>จ่ายครั้งเดียว เปิดทุกบท · ครูตรวจยอดแล้วอนุมัติให้บัญชี <b>${esc(user.email)}</b></p>${payForm(c)}`;
   else inner = `<div class="ic">🙋</div><h3>ขอสิทธิ์เรียนคอร์สนี้</h3><p>บอกครูสั้น ๆ ว่าเป็นใคร แล้วกดขอสิทธิ์ ครูจะอนุมัติให้บัญชี <b>${esc(user.email)}</b></p>
     <textarea id="reqNote" maxlength="300" placeholder="เช่น ด.ญ. ใจดี เรียนดี ม.4/2 โรงเรียน…" aria-label="ข้อความถึงครู"></textarea>
     <div class="field" style="width:min(440px,100%);text-align:left"><label for="reqContact">เบอร์โทรหรือ LINE สำหรับติดต่อกลับ (ไม่บังคับ)</label><input type="text" id="reqContact" maxlength="100" placeholder="เช่น 081-234-5678 หรือ LINE: kp-student"><small class="sub">เห็นเฉพาะครูผู้สอนและแอดมิน</small></div>
@@ -1288,6 +1350,99 @@ function lockPanel(c) {
   const invite = open && !revoked ? '' : user ? `<div class="invite-box"><label class="sub" for="inviteCode">มีโค้ดเชิญจากครู? กรอกแล้วเข้าเรียนได้ทันที</label><div class="row"><input type="text" id="inviteCode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" aria-label="โค้ดเชิญ"><button class="btn sm" type="button" data-redeem>ใช้โค้ด</button></div></div>`
     : '<p class="sub">มีโค้ดเชิญจากครู? เข้าสู่ระบบก่อน แล้วกรอกโค้ดในหน้านี้</p>';
   return `<div class="lock">${rj ? `<div class="note" style="width:min(640px,100%);text-align:left;margin-bottom:16px"><b>${rj.kind === 'revoke' ? 'ครูถอนสิทธิ์เรียนคอร์สนี้แล้ว' : 'คำขอครั้งก่อนไม่ผ่าน'}</b><br>${rj.reason ? 'เหตุผลจากครู: ' + esc(rj.reason) : 'ครูไม่ได้ระบุเหตุผล'} · ${rj.kind === 'revoke' ? 'ถ้าคิดว่าผิดพลาด กรุณาติดต่อครูผู้สอนก่อนส่งคำขอใหม่' : 'แก้ไขแล้วส่งใหม่ได้ หรือติดต่อครูผู้สอน'}</div>` : ''}${inner}${invite}</div>`;
+}
+// ฟอร์มชำระเงิน (QR พร้อมเพย์ + สลิป + ช่องทางติดต่อ) ใช้ทั้งคอร์สและใบงาน · ปุ่มส่ง = data-request + data-paid
+function payForm(c) {
+  return `<div class="pay"><div class="qr" id="payQr"><div class="qr-h"><span>Thai QR · พร้อมเพย์</span></div><div class="qr-b"><div class="skel" style="width:150px;height:150px"></div></div></div>
+      <div class="pay-s"><ol><li>สแกน QR ด้วยแอปธนาคาร (ยอดเงินใส่ไว้ให้แล้ว)</li><li>โอนเสร็จ แคปหน้าจอสลิป แล้วแนบรูปด้านล่าง</li><li>กด “แจ้งชำระเงินแล้ว” แล้วรอครูอนุมัติ</li></ol>
+        <div id="payNote"></div>
+        <div class="field"><label for="paySlip">รูปสลิปการโอน</label><input type="file" id="paySlip" accept="image/*"><div class="slip-prev" id="slipPrev"></div><small class="sub">สลิปนี้เห็นเฉพาะคุณ ครูผู้สอน และแอดมิน</small></div>
+        <div class="field"><label for="reqContact">เบอร์โทรหรือ LINE สำหรับติดต่อกลับ</label><input type="text" id="reqContact" maxlength="100" placeholder="เช่น 081-234-5678 หรือ LINE: kp-student"><small class="sub">เห็นเฉพาะครูผู้สอนและแอดมิน</small></div>
+        <div class="field"><label for="payRef">เวลาโอน / เลขอ้างอิง (ไม่บังคับ)</label><input type="text" id="payRef" maxlength="100" placeholder="เช่น 14:05 · ref 8A21"></div>
+        <div class="field"><label for="reqNote">ชื่อ · ห้อง · โรงเรียน (ไม่บังคับ)</label><input type="text" id="reqNote" maxlength="300" placeholder="ด.ญ. ใจดี เรียนดี ม.4/2"></div>
+        <button class="btn solid" type="button" data-request="${esc(c.id)}" data-paid>แจ้งชำระเงินแล้ว</button></div></div>`;
+}
+
+// กล่องซื้อ/รับใบงาน (หน้า #/s/<id>) — ใช้คำขอ/สลิป/โค้ดเชิญชุดเดียวกับคอร์ส
+function sheetLock(c) {
+  const user = KPC.user(), req = S.request[c.id], paid = c.price > 0, revoked = (S.rejected[c.id] || {}).kind === 'revoke';
+  let inner;
+  if (!user) inner = `<div class="ic">🔑</div><h3>${paid ? 'ใบงานนี้ราคา ' + KPC.baht(c.price) : 'ใบงานนี้ฟรี'}</h3><p>${paid ? 'สมัครบัญชีฟรีก่อน แล้วชำระผ่านพร้อมเพย์ ครูตรวจยอดแล้วจะเปิดให้ดาวน์โหลด' : 'สมัครบัญชีฟรี แล้วกดรับใบงาน ดาวน์โหลดได้ทันที'}</p><div class="row"><button class="btn solid" type="button" data-login="register">สมัครฟรี</button><button class="btn" type="button" data-login="login">มีบัญชีแล้ว</button></div>`;
+  else if (req) inner = `<div class="ic">⏳</div><h3>${req.amount ? `แจ้งโอน ${KPC.baht(req.amount)} แล้ว รอครูตรวจยอด` : 'ส่งคำขอแล้ว รอครูอนุมัติ'}</h3><p>ส่งเมื่อ ${esc(fmtDate(req.createdAt) || 'เมื่อสักครู่')} ในชื่อ <b>${esc(user.email)}</b>${req.payRef ? ` · อ้างอิง “${esc(req.payRef)}”` : ''} พอครูอนุมัติ ปุ่มดาวน์โหลดจะขึ้นให้ทันที</p><div class="row"><button class="btn solid sm" type="button" data-recheck>ตรวจสิทธิ์อีกครั้ง</button><button class="btn bad sm" type="button" data-cancel="${esc(c.id)}">ยกเลิกคำขอ</button></div>`;
+  else if (!paid && !revoked) inner = `<div class="ic">📄</div><h3>ใบงานนี้ฟรี</h3><p>กดรับด้วยบัญชี <b>${esc(user.email)}</b> แล้วดาวน์โหลดได้ทันที</p><div class="row"><button class="btn solid" type="button" data-join="${esc(c.id)}">รับใบงานฟรี</button></div>`;
+  else if (paid) inner = `<div class="ic">💳</div><h3>ชำระ ${KPC.baht(c.price)} เพื่อดาวน์โหลดใบงานนี้</h3><p>จ่ายครั้งเดียว ดาวน์โหลดซ้ำได้ตลอด · ครูตรวจยอดแล้วอนุมัติให้บัญชี <b>${esc(user.email)}</b></p>${payForm(c)}`;
+  else inner = `<div class="ic">🙋</div><h3>ขอรับใบงานนี้อีกครั้ง</h3><p>ครูถอนสิทธิ์ใบงานนี้ไปแล้ว ส่งคำขอถึงครูได้ที่นี่</p>
+    <textarea id="reqNote" maxlength="300" placeholder="บอกครูสั้น ๆ" aria-label="ข้อความถึงครู"></textarea>
+    <div class="row"><button class="btn solid" type="button" data-request="${esc(c.id)}">ส่งคำขอถึงครู</button></div>`;
+  const rj = !req && S.rejected[c.id];
+  const invite = user ? `<div class="invite-box"><label class="sub" for="inviteCode">มีโค้ดเชิญจากครู? กรอกแล้วดาวน์โหลดได้ทันที</label><div class="row"><input type="text" id="inviteCode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" aria-label="โค้ดเชิญ"><button class="btn sm" type="button" data-redeem>ใช้โค้ด</button></div></div>` : '';
+  return `<div class="lock" id="sheetLock">${rj ? `<div class="note" style="width:min(640px,100%);text-align:left;margin-bottom:16px"><b>${rj.kind === 'revoke' ? 'ครูถอนสิทธิ์ใบงานนี้แล้ว' : 'คำขอครั้งก่อนไม่ผ่าน'}</b><br>${rj.reason ? 'เหตุผลจากครู: ' + esc(rj.reason) : 'ครูไม่ได้ระบุเหตุผล'}</div>` : ''}${inner}${invite}</div>`;
+}
+
+/* ---------- หน้าใบงาน #/s/<รหัส> ---------- */
+async function renderSheet(sid) {
+  const seq = ++renderSeq;
+  setNav('sheets', true);
+  let c = (S.sheets || []).find(x => x.id === sid);
+  if (!c) {
+    $('app').innerHTML = '<div class="wrap view"><div class="skel" style="width:40%"></div><div class="skel"></div></div>';
+    try { c = await KPC.getCourse(sid); } catch (e) { c = null; }
+    if (seq !== renderSeq) return;
+    if (!c || !isSheet(c)) { $('app').innerHTML = `<div class="wrap view">${sheetCrumb()}<div class="empty">ไม่พบใบงานนี้ หรือยังไม่เปิดขาย</div></div>`; return; }
+  }
+  if (KPC.user() && !KPC.canSheet(c) && !(sid in S.request)) {
+    await loadUserCourseState([c]);
+    if (seq !== renderSeq) return;
+  }
+  CUR = { c, i: 0 };
+  const has = KPC.canSheet(c), own = KPC.ownsCourse(c), F = c.files || [], en = KPC.enrollDocs.find(d => d.courseId === c.id);
+  const via = (S.courses || []).filter(x => (x.sheets || []).includes(c.id) && x.price > 0 && x.owner === c.owner);
+  const fileRow = f => `<div class="res"><span class="ri">${f.type === 'pdf' ? DOC_ICON : LINK_ICON}</span><span><b>${esc(f.name)}</b><small>${f.type === 'pdf' ? 'PDF · ' + KPC.fmtSize(f.size) : 'ลิงก์เอกสาร · เปิดในแท็บใหม่'}</small></span><span class="sp"></span>
+    ${has ? `<button class="btn sm solid" type="button" data-sdl="${esc(f.id)}">${f.type === 'pdf' ? 'ดาวน์โหลด' : 'เปิดลิงก์'}</button>` : '<span class="lk" aria-label="ล็อก">🔒</span>'}</div>`;
+  const side = own ? `<a class="btn sm" href="admin.html#/c/${encodeURIComponent(c.id)}/files">แก้ใบงานนี้</a>`
+    : has ? `<span class="pill ok">${en && en.by === 'bundle' ? 'ได้พร้อมคอร์ส' : 'มีแล้ว'}</span>`
+    : `<span class="price">${c.price > 0 ? KPC.baht(c.price) : 'ฟรี'}</span><button class="btn solid sm" type="button" data-buy>${c.price > 0 ? 'ซื้อใบงาน' : 'รับฟรี'}</button>`;
+  document.title = c.title + ' · ใบงาน · KP Science';
+  $('app').innerHTML = `<div class="wrap view">${sheetCrumb(c)}
+    <div class="lhead"><h1>${esc(c.title)}${c.published === false ? ' <span class="pill warn">ร่าง</span>' : ''}</h1>${side}</div>
+    <div class="sheet-top">
+      <div class="sheet-cover">${coverArt(c)}<span class="kc-doc">${DOC_ICON}</span></div>
+      <div class="sheet-info">
+        <div class="meta">${['ใบงาน', c.subject, c.level, F.length && F.length + ' ไฟล์', c.pages && c.pages + ' หน้า', c.author && 'โดย ' + c.author].filter(Boolean).map(x => `<span class="pill">${esc(x)}</span>`).join('')}</div>
+        ${c.summary ? `<p class="sheet-sum">${esc(c.summary)}</p>` : ''}
+        ${!has && via.length ? `<p class="sub">ได้ใบงานนี้ฟรีเมื่อเรียนคอร์ส ${via.map(x => `<a class="link" href="${courseUrl(x)}">${esc(x.title)}</a>`).join(' · ')}</p>` : ''}
+        ${en && en.by === 'bundle' ? `<p class="sub">ได้มาพร้อมคอร์ส ${esc(((S.courses || []).find(x => x.id === en.via) || {}).title || en.via)}</p>` : ''}
+      </div>
+    </div>
+    <h2 class="sheet-h">ไฟล์ในใบงาน</h2>
+    ${F.length ? F.map(fileRow).join('') : '<div class="empty">ครูยังไม่ได้เพิ่มไฟล์</div>'}
+    ${has && !own && F.some(f => f.type === 'pdf') ? '<p class="sub" style="margin-top:10px">ไฟล์ PDF จะมีอีเมลของคุณพิมพ์อยู่ที่ขอบล่างทุกหน้า · ใช้ส่วนตัว กรุณาอย่าส่งต่อ</p>' : ''}
+    ${c.body ? `<h2 class="sheet-h">รายละเอียด</h2><div class="prose">${renderBody(c.body)}</div>` : ''}
+    ${has || own ? '' : sheetLock(c)}
+  </div>`;
+  KPC.pageIn($('app'));
+  typeset($('app'));
+  if ($('payQr')) fillPay(c);
+}
+const sheetCrumb = c => `<div class="crumb"><a href="#/">หน้าแรก</a>›<a href="#/sheets">ใบงาน</a>${c ? '›<span>' + esc(c.title) + '</span>' : ''}</div>`;
+
+/* ---------- ร้านใบงาน #/sheets ---------- */
+function renderSheets() {
+  document.title = 'ใบงาน · เอกสาร · KP Science';
+  setNav('sheets', true);
+  const L = S.sheets || [];
+  $('app').innerHTML = `
+  <header class="cine-hero short cine-dark all-hero">
+    <div class="orb a"></div><div class="orb b"></div>${waveBand()}
+    <div class="cine-in">
+      <div class="eyebrow intro" style="--d:.05s">KP Science · ใบงานและเอกสาร</div>
+      <h1 class="intro" style="--d:.2s">ใบงาน<span class="grad">ทั้งหมด</span></h1>
+      <p class="deck intro" style="--d:.4s">ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด${L.length ? ' · ' + L.length + ' ชุด' : ''}</p>
+    </div>
+  </header>
+  <section class="kc-sec cine-dark">${L.length ? `<div class="kc-h row"><p>${L.length} ชุด</p>${viewToggle()}</div>` + grid(L) : `<div class="empty">${esc(S.listErr || 'ยังไม่มีใบงานที่เปิดขาย')}</div>`}</section>`;
+  KPC.motion($('app'), '.kc');
+  waveIn();
 }
 
 async function renderCourse(cid, n) {
@@ -1453,9 +1608,11 @@ function confetti(big) {
 /* ===================== เหตุการณ์ ===================== */
 async function recheck() {
   await KPC.refreshMe(); S.progress = {}; S.request = {}; S.rejected = {}; S.lessonCache = {};
-  await loadUserCourseState(S.courses || []);
+  await loadUserCourseState(allItems());
+  await claimBundles();
   route();
   if (CUR && location.hash.startsWith('#/c/')) toast(KPC.canCourse(CUR.c.id, CUR.c) ? 'ครูอนุมัติแล้ว เข้าเรียนได้เลย' : 'ยังรอครูอนุมัติอยู่');
+  if (CUR && location.hash.startsWith('#/s/')) toast(KPC.canSheet(CUR.c) ? 'ครูอนุมัติแล้ว ดาวน์โหลดได้เลย' : 'ยังรอครูอนุมัติอยู่');
 }
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-ltab]');
@@ -1480,7 +1637,7 @@ document.addEventListener('click', async e => {
   const go = e.target.closest('[data-go]'); if (go) { location.hash = go.dataset.go; return; }
   const rq = e.target.closest('[data-request]');
   if (rq) {
-    const c = S.courses.find(x => x.id === rq.dataset.request) || (CUR && CUR.c);
+    const c = allItems().find(x => x.id === rq.dataset.request) || (CUR && CUR.c);
     const paid = rq.dataset.paid !== undefined, ref = (($('payRef') || {}).value || '').trim(), contact = (($('reqContact') || {}).value || '').trim();
     if (paid && !contact) { toast('กรอกเบอร์โทรหรือ LINE สำหรับติดต่อกลับก่อน', true); $('reqContact').focus(); return; }
     const label = rq.textContent; rq.disabled = true; rq.textContent = 'กำลังส่ง…';
@@ -1498,7 +1655,7 @@ document.addEventListener('click', async e => {
   }
   const cn = e.target.closest('[data-cancel]');
   if (cn) {
-    if (!confirm('ยกเลิกคำขอสิทธิ์คอร์สนี้?')) return;
+    if (!confirm(location.hash.startsWith('#/s/') ? 'ยกเลิกคำขอใบงานนี้?' : 'ยกเลิกคำขอสิทธิ์คอร์สนี้?')) return;
     try { await KPC.cancelRequest(cn.dataset.cancel); delete S.request[cn.dataset.cancel]; toast('ยกเลิกคำขอแล้ว'); route(); } catch (err) { toast('ไม่สำเร็จ: ' + (err.code || err.message), true); }
     return;
   }
@@ -1517,13 +1674,13 @@ document.addEventListener('click', async e => {
   }
   const jn = e.target.closest('[data-join]');
   if (jn) {
-    const c = S.courses.find(x => x.id === jn.dataset.join) || (CUR && CUR.c), label = jn.textContent;
+    const c = allItems().find(x => x.id === jn.dataset.join) || (CUR && CUR.c), label = jn.textContent;
     jn.disabled = true; jn.textContent = 'กำลังสมัคร…';
     try {
       await KPC.joinOpenCourse(c);
       KPC.notify('enrolled', KPC.threadId(c.id));
       delete S.request[c.id]; S.rejected[c.id] = null; await loadUserCourseState([c]);
-      toast('สมัครสำเร็จ เข้าเรียนได้เลย');
+      toast(isSheet(c) ? 'รับใบงานแล้ว ดาวน์โหลดได้เลย' : 'สมัครสำเร็จ เข้าเรียนได้เลย');
       route();
     } catch (err) {
       jn.disabled = false; jn.textContent = label;
@@ -1540,7 +1697,8 @@ document.addEventListener('click', async e => {
       await KPC.redeemInvite(c, input.value);
       KPC.notify('enrolled', KPC.threadId(c.id));
       delete S.request[c.id]; S.rejected[c.id] = null; await loadUserCourseState([c]);
-      toast('ใช้โค้ดสำเร็จ เข้าเรียนได้เลย');
+      await claimBundles();   // คอร์สมีราคาที่ได้ด้วยโค้ดเชิญ ก็ได้ใบงานที่แถมด้วย
+      toast(isSheet(c) ? 'ใช้โค้ดสำเร็จ ดาวน์โหลดได้เลย' : 'ใช้โค้ดสำเร็จ เข้าเรียนได้เลย');
       route();
     } catch (err) {
       rd.disabled = false; rd.textContent = label;
@@ -1560,7 +1718,26 @@ document.addEventListener('click', async e => {
   }
   if (e.target.closest('[data-recheck]')) { recheck(); return; }
   const rl = e.target.closest('[data-reload]');
-  if (rl) { rl.disabled = true; rl.textContent = 'กำลังโหลด…'; loadCourses().then(() => loadUserCourseState(S.courses || [])).then(route); return; }
+  if (rl) { rl.disabled = true; rl.textContent = 'กำลังโหลด…'; loadCourses().then(() => loadUserCourseState(allItems())).then(claimBundles).then(route); return; }
+  if (e.target.closest('[data-buy]')) { const b = $('sheetLock'); if (b) b.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); return; }
+  const sd = e.target.closest('[data-sdl]');
+  if (sd && CUR) {
+    const c = CUR.c, f = (c.files || []).find(x => x.id === sd.dataset.sdl); if (!f) return;
+    const w = f.type === 'link' ? window.open('', '_blank') : null;   // เปิดหน้าต่างก่อนรอ ไม่งั้นโดนบล็อก popup
+    const label = sd.textContent; sd.disabled = true; sd.textContent = 'กำลังเตรียมไฟล์…';
+    try {
+      const r = await KPC.downloadSheetFile(c, f, p => { sd.textContent = 'กำลังโหลด ' + Math.round(p * 100) + '%'; });
+      if (!r) throw new Error('ไม่มีสิทธิ์โหลดไฟล์นี้ ลองกดตรวจสิทธิ์อีกครั้ง');
+      if (r.type === 'link') { if (w) { w.opener = null; w.location = r.url; } else location.href = r.url; }
+      else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = r.name;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        toast('ดาวน์โหลด “' + r.name + '” แล้ว');
+      }
+    } catch (err) { if (w) w.close(); toast('ดาวน์โหลดไม่สำเร็จ: ' + (err.code === 'permission-denied' ? 'ไม่มีสิทธิ์' : err.message || err.code), true); }
+    sd.disabled = false; sd.textContent = label;
+    return;
+  }
   const dn = e.target.closest('[data-done]');
   if (dn && CUR) setDone(dn, !doneOf(CUR.c).includes(dn.dataset.done));
 });
@@ -1616,17 +1793,19 @@ document.addEventListener('load', e => {
 /* ---------- เส้นทาง: #/ · #/courses · #/c/รหัส · #/c/รหัส/บทที่ ---------- */
 function setNav(k, lesson) {
   $('navHome').classList.toggle('on', k === 'home'); $('navCourses').classList.toggle('on', k === 'courses');
-  $('navMy').classList.toggle('on', k === 'my'); $('navInbox').classList.toggle('on', k === 'inbox');
+  $('navMy').classList.toggle('on', k === 'my'); $('navSheets').classList.toggle('on', k === 'sheets'); $('navInbox').classList.toggle('on', k === 'inbox');
   document.body.classList.toggle('lesson-dark', !!lesson);
   document.querySelector('.topbar').classList.toggle('dark', !!lesson);
 }
 function route() {
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
-  const m = /^[/]c[/]([^/]+)(?:[/](\d+))?/.exec(h);
+  const m = /^[/]c[/]([^/]+)(?:[/](\d+))?/.exec(h), ms = /^[/]s[/]([^/]+)/.exec(h);
   if (m) renderCourse(m[1], m[2]);
+  else if (ms) renderSheet(ms[1]);
   else {
     renderSeq++;
     if (h === '/courses') renderAll();
+    else if (h === '/sheets') renderSheets();
     else if ((h === '/my' || h === '/inbox') && KPC.user()) (h === '/my' ? renderMy : renderInbox)();
     else if (h.startsWith('/chat/') && KPC.user()) renderChat(...h.slice(6).split('/'));
     else if (h === '/support' && KPC.user()) renderChat();
@@ -1712,7 +1891,8 @@ if (!KPC.configured) {
     if (!firstAuth) { S.progress = {}; S.request = {}; S.rejected = {}; S.lessonCache = {}; if (user) toast('เข้าสู่ระบบแล้ว · ' + KPC.ROLE[KPC.role].label); }
     firstAuth = false;
     await loadCourses();
-    await loadUserCourseState(S.courses || []);
+    await loadUserCourseState(allItems());
+    await claimBundles();
     route();
   });
 }

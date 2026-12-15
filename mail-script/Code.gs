@@ -25,6 +25,15 @@ var TYPES = {
   'new-support': { path: 'support_threads/',   actor: 'self',  to: 'admin',   wait: 600, subject: function () { return 'มีข้อความถึงแอดมิน'; }, body: function (t, d) { return (d.name || d.email) + ' ส่งข้อความถึงแอดมิน\n\nเปิดห้องครู: ' + SITE + 'admin.html#/messages'; } }
 };
 
+// ใบงาน (courses.kind == 'sheet') ใช้ข้อความของตัวเอง · ประเภทที่ไม่มีในนี้ใช้ข้อความเดิม
+var SHEET = {
+  'approved':    { subject: function (t) { return 'ดาวน์โหลดใบงานได้แล้ว: ' + t; }, body: function (t, d, l) { return 'ยินดีด้วย ครูอนุมัติใบงาน ' + t + ' ให้คุณแล้ว\n\nดาวน์โหลด: ' + l; } },
+  'enrolled':    { subject: function (t) { return 'ดาวน์โหลดใบงานได้แล้ว: ' + t; }, body: function (t, d, l) { return 'คุณ' + (d.by === 'open' ? 'รับใบงาน ' : 'ใช้โค้ดเชิญรับใบงาน ') + t + ' สำเร็จแล้ว\n\nดาวน์โหลด: ' + l; } },
+  'rejected':    { subject: function (t) { return 'คำขอไม่ผ่าน: ' + t; }, body: function (t, d) { return 'คำขอซื้อใบงาน ' + t + ' ยังไม่ผ่าน\n' + (d.reason ? 'เหตุผลจากครู: ' + d.reason + '\n' : '') + '\nอ่านรายละเอียด: ' + SITE + '#/inbox'; } },
+  'revoked':     { subject: function (t) { return 'ถูกถอนสิทธิ์: ' + t; }, body: function (t, d) { return 'ครูถอนสิทธิ์ใบงาน ' + t + ' แล้ว\n' + (d.reason ? 'เหตุผลจากครู: ' + d.reason + '\n' : '') + '\nอ่านรายละเอียด: ' + SITE + '#/inbox'; } },
+  'new-request': { subject: function (t) { return 'คำขอซื้อใบงานใหม่: ' + t; }, body: function (t, d) { return (d.name || d.email) + ' ขอซื้อใบงาน ' + t + (d.amount ? ' และแจ้งโอนแล้ว' : '') + '\n\nเปิดห้องครู: ' + SITE + 'admin.html#/requests'; } }
+};
+
 function doPost(e) {
   var out;
   try { out = handle(JSON.parse(e.postData.contents)); }
@@ -56,8 +65,10 @@ function handle(q) {
 
   var course = doc.courseId ? readDoc('courses/' + doc.courseId, q.idToken) : null;
   var title = (course && course.title) || doc.courseId || '';
-  var link = SITE + '#/c/' + encodeURIComponent(doc.courseId || '');
-  MailApp.sendEmail({ to: to, name: 'KP Science', subject: type.subject(title), body: type.body(title, doc, link) });
+  var sheet = !!(course && course.kind === 'sheet');
+  var link = SITE + (sheet ? '#/s/' : '#/c/') + encodeURIComponent(doc.courseId || '');
+  var tx = (sheet && Object.prototype.hasOwnProperty.call(SHEET, q.type) && SHEET[q.type]) || type;
+  MailApp.sendEmail({ to: to, name: 'KP Science', subject: tx.subject(title), body: tx.body(title, doc, link) });
   cache.put(key, '1', type.wait);
   return { ok: true };
 }

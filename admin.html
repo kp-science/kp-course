@@ -219,7 +219,7 @@ body.lesson-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="course-core.js?v=25"></script>
+<script src="course-core.js?v=27"></script>
 <script>
 (function () {
 const { esc, renderBody, typeset } = KPC;
@@ -240,6 +240,10 @@ const isAdmin = () => KPC.role === 'admin';
 /* ===================== สถานะ ===================== */
 const S = { courses: [], requests: [], enroll: [], revoked: [], threads: [], support: [], progress: [], staff: [], studentDocs: [], mFilter: 'all', mQuery: '', cur: null, tab: 'info', lessons: [], editLid: null, students: null, cprog: null, gscores: null, packs: {}, gameLid: null, drill: undefined, drillMeta: {}, drillAsked: {} };
 const courseOf = cid => S.courses.find(c => c.id === cid);
+// ใบงาน = เอกสาร courses ที่ kind 'sheet' — รายการคอร์ส/สถิติ/ความคืบหน้าต้องแยกออก
+const isSheet = c => KPC.isSheet(c);
+const coursesOnly = () => S.courses.filter(c => !isSheet(c));
+const sheetsOnly = () => S.courses.filter(isSheet);
 const staffName = email => email === KPC.ADMIN_EMAIL ? 'แอดมิน' : ((S.staff.find(s => s.id === email) || {}).name || email || '—');
 const pctOf = (p, c) => { const o = (c && c.outline) || []; if (!o.length) return 0; return Math.round((p.done || []).filter(x => o.some(l => l.id === x)).length / o.length * 100); };
 function courseStats(c) {
@@ -351,6 +355,7 @@ const IC = {
   people: SVGI('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>'),
   import: SVGI('<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>'),
 };
+const sideItem = (c, h) => `<a class="nv${S.cur && S.cur.id === c.id && h.startsWith('#/c/') ? ' on' : ''}" href="#/c/${encodeURIComponent(c.id)}" title="${esc(c.title)}"><span class="dot${c.published ? ' pub' : ''}"></span><span class="t">${esc(c.title || c.id)}</span>${courseStats(c).req ? `<span class="count">${courseStats(c).req}</span>` : ''}</a>`;
 function drawSide() {
   const h = location.hash, name = KPC.displayName(), R = KPC.ROLE[KPC.role];
   const nv = (href, i, t, extra, on) => `<a class="nv${on ? ' on' : ''}" href="${href}"><span class="i">${i}</span><span class="t">${t}</span>${extra || ''}</a>`;
@@ -361,7 +366,9 @@ function drawSide() {
     ${nv('#/messages', IC.chat, 'ข้อความ', unreadMsgs() ? `<span class="count">${unreadMsgs()}</span>` : '', h.startsWith('#/messages'))}
     ${nv('#/members', IC.people, isAdmin() ? 'สมาชิก' : 'นักเรียนของฉัน', `<span class="sub">${buildMembers().length}</span>`, h.startsWith('#/members') || h === '#/teachers')}
     <h4>${isAdmin() ? 'คอร์สทั้งหมด' : 'คอร์สของฉัน'} <button type="button" data-act="new-course">＋ ใหม่</button></h4>
-    <div class="clist">${S.courses.map(c => `<a class="nv${S.cur && S.cur.id === c.id && h.startsWith('#/c/') ? ' on' : ''}" href="#/c/${encodeURIComponent(c.id)}" title="${esc(c.title)}"><span class="dot${c.published ? ' pub' : ''}"></span><span class="t">${esc(c.title || c.id)}</span>${courseStats(c).req ? `<span class="count">${courseStats(c).req}</span>` : ''}</a>`).join('') || '<div class="sub" style="padding:4px 11px">ยังไม่มีคอร์ส</div>'}</div>
+    <div class="clist">${coursesOnly().map(c => sideItem(c, h)).join('') || '<div class="sub" style="padding:4px 11px">ยังไม่มีคอร์ส</div>'}</div>
+    <h4>${isAdmin() ? 'ใบงานทั้งหมด' : 'ใบงานของฉัน'} <button type="button" data-act="new-sheet">＋ ใหม่</button></h4>
+    <div class="clist">${sheetsOnly().map(c => sideItem(c, h)).join('') || '<div class="sub" style="padding:4px 11px">ยังไม่มีใบงาน</div>'}</div>
     <div class="foot"><button class="nv" type="button" data-act="import"><span class="i">${IC.import}</span><span class="t">นำเข้า courses.js / JSON</span></button></div>`;
 }
 
@@ -380,6 +387,7 @@ function route() {
   else if (h === '/members') drawMembers();
   else if (h.startsWith('/members/')) drawMember(h.slice(9));
   else if (h === '/new') drawNewCourse();
+  else if (h === '/new-sheet') drawNewCourse(true);
   else drawDash();
   drawSide();
   KPC.pageIn($('main'));
@@ -402,7 +410,7 @@ function revokedList(list, showCourse) {
 function reqList(list, showCourse) {
   return list.map(r => `<div class="req"><span class="avatar">${esc(initial(r.name || r.email))}</span><div class="bd">
       <b>${esc(r.name || r.email)}</b> ${r.name ? `<small>${esc(r.email)}</small>` : ''}<br>
-      <small>${showCourse ? '📚 ' + esc((courseOf(r.courseId) || {}).title || r.courseId) + ' · ' : ''}${ago(r.createdAt)}</small>
+      <small>${showCourse ? (isSheet(courseOf(r.courseId)) ? '📄 ใบงาน ' : '📚 ') + esc((courseOf(r.courseId) || {}).title || r.courseId) + ' · ' : ''}${ago(r.createdAt)}</small>
       ${r.contact ? `<div style="margin-top:4px;font-size:14px">ติดต่อกลับ: <b>${esc(r.contact)}</b></div>` : ''}
       ${r.amount ? `<div class="paid">💳 แจ้งโอน <b>${KPC.baht(r.amount)}</b>${r.payRef ? ' · ' + esc(r.payRef) : ''} — เช็กยอดในบัญชีก่อนอนุมัติ</div>
         <div style="margin-top:8px"><button class="btn xs" type="button" data-slip="${esc(r.id)}">ดูสลิป</button></div><div class="slip-view" data-slipv="${esc(r.id)}"></div>` : ''}
@@ -411,14 +419,14 @@ function reqList(list, showCourse) {
 }
 function drawDash() {
   document.title = 'ภาพรวม · ห้องครู';
-  const C = S.courses, students = new Set(S.enroll.map(e => e.uid)).size;
+  const C = coursesOnly(), SH = sheetsOnly(), students = new Set(S.enroll.map(e => e.uid)).size;
   const all = C.map(c => Object.assign({ c }, courseStats(c))), withSt = all.filter(x => x.n);
   const avg = withSt.length ? Math.round(withSt.reduce((s, x) => s + x.avg, 0) / withSt.length) : 0;
   const hour = new Date().getHours(), hello = hour < 12 ? 'สวัสดีตอนเช้า' : hour < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
-  if (!C.length && !isAdmin()) {
+  if (!S.courses.length && !isAdmin()) {
     $('main').innerHTML = `<div class="ph"><div><span class="hand">${hello},</span><h1>${esc(KPC.displayName())}</h1><p>ยินดีต้อนรับสู่ห้องครู</p></div></div>
       <div class="empty" style="padding:50px 20px"><span class="ic">📚</span><b style="font:700 18px var(--head);color:var(--text)">เริ่มสร้างคอร์สแรกของคุณ</b><p style="margin:6px 0 16px">สร้างคอร์ส → เพิ่มบทเรียน (คลิป YouTube + เนื้อหา + ซิมูเลชัน) → ติ๊กเผยแพร่ แล้วนักเรียนจะขอสิทธิ์เข้ามาได้</p>
-      <div class="row" style="justify-content:center"><a class="btn solid" href="#/new">＋ สร้างคอร์สใหม่</a><button class="btn" type="button" data-act="import">📥 นำเข้าจากไฟล์</button></div></div>`;
+      <div class="row" style="justify-content:center"><a class="btn solid" href="#/new">＋ สร้างคอร์สใหม่</a><a class="btn" href="#/new-sheet">＋ ขายใบงาน</a><button class="btn" type="button" data-act="import">📥 นำเข้าจากไฟล์</button></div></div>`;
     return;
   }
   $('main').innerHTML = `
@@ -435,6 +443,8 @@ function drawDash() {
       <div class="card"><div class="card-h"><h2>${isAdmin() ? 'คอร์สทั้งหมด' : 'คอร์สของฉัน'}</h2></div>
         ${all.map(x => `<a class="crow" href="#/c/${encodeURIComponent(x.c.id)}"><span class="bd"><b>${esc(x.c.title)}</b><small>${x.c.published ? '<span style="color:var(--ok)">● เผยแพร่</span>' : '○ ร่าง'} · ${x.c.price > 0 ? KPC.baht(x.c.price) : 'ฟรี'} · ${(x.c.outline || []).length} บท · ${x.n} คน${isAdmin() ? ' · ' + esc(staffName(x.c.owner)) : ''}</small></span><span class="bar"><i style="width:${x.avg}%"></i></span><span class="pc">${x.avg}%</span></a>`).join('') || '<div class="empty">ยังไม่มีคอร์ส</div>'}</div>
     </div>
+    <div class="card" style="margin-top:16px"><div class="card-h"><h2>${isAdmin() ? 'ใบงานทั้งหมด' : 'ใบงานของฉัน'}</h2><span class="sp"></span><a class="btn xs" href="#/new-sheet">＋ ใบงานใหม่</a></div>
+      ${SH.map(c => `<a class="crow" href="#/c/${encodeURIComponent(c.id)}"><span class="bd"><b>${esc(c.title)}</b><small>${c.published ? '<span style="color:var(--ok)">● เผยแพร่</span>' : '○ ร่าง'} · ${c.price > 0 ? KPC.baht(c.price) : 'ฟรี'} · ${(c.files || []).length} ไฟล์ · ${courseStats(c).n} คนมีสิทธิ์${isAdmin() ? ' · ' + esc(staffName(c.owner)) : ''}</small></span></a>`).join('') || '<div class="empty">ยังไม่มีใบงาน — ขายใบงาน/เอกสารแยกจากคอร์ส หรือแถมกับคอร์สที่มีราคาได้</div>'}</div>
     ${isAdmin() ? backupCard() : ''}`;
 }
 function backupCard() {
@@ -476,7 +486,7 @@ function buildMembers() {
   list.forEach(m => {
     m.role = lc(m.email) === KPC.ADMIN_EMAIL ? 'admin' : m.staff ? 'teacher' : 'student';
     m.display = m.staffName || m.name || (m.email || '').split('@')[0] || '(ไม่มีชื่อ)';
-    const pcts = m.en.map(e => { const c = courseOf(e.courseId); return c ? pctOf(m.pr.find(p => p.courseId === e.courseId) || {}, c) : null; }).filter(x => x != null);
+    const pcts = m.en.map(e => { const c = courseOf(e.courseId); return c && !isSheet(c) ? pctOf(m.pr.find(p => p.courseId === e.courseId) || {}, c) : null; }).filter(x => x != null);
     m.avg = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
     m.lastAt = m.pr.reduce((t, p) => Math.max(t, ((p.lastAt || p.updatedAt || {}).seconds) || 0), 0);
   });
@@ -484,13 +494,18 @@ function buildMembers() {
 }
 const ROLE_PILL = { admin: '<span class="pill role" style="--role:var(--admin)">แอดมิน</span>', teacher: '<span class="pill role" style="--role:var(--teacher)">ครู</span>', student: '<span class="pill">นักเรียน</span>' };
 const agoS = s => s ? ago({ seconds: s }) : '—';
+// “2 คอร์ส · 1 ใบงาน”
+function enCount(en) {
+  const ns = en.filter(e => isSheet(courseOf(e.courseId))).length, nc = en.length - ns;
+  return [nc ? nc + ' คอร์ส' : '', ns ? ns + ' ใบงาน' : ''].filter(Boolean).join(' · ');
+}
 function memberRows(list) {
   if (!list.length) return '<div class="empty">ไม่พบสมาชิก</div>';
   return list.map(m => `<a class="mrow" href="#/members/${encodeURIComponent(m.key)}">
     <span class="avatar" style="background:${m.role === 'admin' ? 'var(--admin)' : m.role === 'teacher' ? 'var(--teacher)' : 'var(--student)'}">${esc(initial(m.display))}</span>
     <span class="who"><b>${esc(m.display)}</b><small>${esc(m.email || '—')}</small></span>
     <span class="rl">${ROLE_PILL[m.role]}${m.staff && !m.staff.active ? ' <span class="pill">พักสิทธิ์</span>' : ''}</span>
-    <span class="cs">${m.en.length ? m.en.length + ' คอร์ส' : m.rv.length ? '<span class="pill bad">ถอนสิทธิ์แล้ว</span>' : '<span class="sub">—</span>'}</span>
+    <span class="cs">${m.en.length ? enCount(m.en) : m.rv.length ? '<span class="pill bad">ถอนสิทธิ์แล้ว</span>' : '<span class="sub">—</span>'}</span>
     <span class="pg">${m.avg == null ? '<span class="sub">—</span>' : `<span class="bar"><i style="width:${m.avg}%"></i></span><span class="mono">${m.avg}%</span>`}</span>
     <span class="la sub">${agoS(m.lastAt)}</span></a>`).join('');
 }
@@ -524,6 +539,9 @@ function drawMember(key) {
   const myCourses = S.courses.filter(c => !m.en.some(e => e.courseId === c.id));
   const rows = m.en.map(e => {
     const c = courseOf(e.courseId), p = m.pr.find(x => x.courseId === e.courseId) || {};
+    if (isSheet(c)) return `<div class="lrow"><span class="t"><b>📄 ${esc(c.title)}</b><small><span>${e.by === 'bundle' ? 'ได้พร้อมคอร์ส ' + esc((courseOf(e.via) || {}).title || e.via) : 'ได้สิทธิ์'} ${fmtTime(e.createdAt)}</span>${e.contact ? `<span>· ติดต่อ: ${esc(e.contact)}</span>` : ''}</small></span>
+      ${c.price > 0 && e.by !== 'bundle' ? `<button class="btn xs" type="button" data-slip="${esc(m.uid + '_' + e.courseId)}">ดูสลิป</button>` : ''}
+      <button class="btn bad xs" type="button" data-mrevoke="${esc(m.uid)}|${esc(e.courseId)}">ถอนสิทธิ์</button></div><div class="slip-view" data-slipv="${esc(m.uid + '_' + e.courseId)}"></div>`;
     const pct = c ? pctOf(p, c) : 0, last = c && (c.outline || []).find(l => l.id === p.last);
     return `<div class="lrow"><span class="t"><b>${esc(c ? c.title : e.courseId)}</b><small><span>ได้สิทธิ์ ${fmtTime(e.createdAt)}</span>${e.contact ? `<span>· ติดต่อ: ${esc(e.contact)}</span>` : ''}${last ? `<span>· ล่าสุด: ${esc(last.title)}</span>` : ''}${p.lastAt ? `<span>· ${ago(p.lastAt)}</span>` : ''}</small></span>
       <span class="bar"><i style="width:${pct}%"></i></span><span class="mono" style="width:44px;text-align:right">${pct}%</span>
@@ -537,13 +555,13 @@ function drawMember(key) {
     <div class="mhero"><span class="avatar" style="width:64px;height:64px;font-size:26px;background:${m.role === 'admin' ? 'var(--admin)' : m.role === 'teacher' ? 'var(--teacher)' : 'var(--student)'}">${esc(initial(m.display))}</span>
       <div><h1>${esc(m.display)}</h1><p class="sub">${esc(m.email || '—')} · ${ROLE_PILL[m.role]}${st && !st.active ? ' <span class="pill">พักสิทธิ์ครู</span>' : ''}${m.createdAt ? ` · สมัครเมื่อ ${fmtTime(m.createdAt)}` : ''}</p></div></div>
     <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-      <div class="stat"><small>คอร์สที่มีสิทธิ์</small><b>${m.en.length}</b></div>
+      <div class="stat"><small>คอร์สที่มีสิทธิ์</small><b>${m.en.filter(e => !isSheet(courseOf(e.courseId))).length}</b>${m.en.some(e => isSheet(courseOf(e.courseId))) ? `<span>ใบงาน ${m.en.filter(e => isSheet(courseOf(e.courseId))).length} ชุด</span>` : ''}</div>
       <div class="stat"><small>ความคืบหน้าเฉลี่ย</small><b>${m.avg == null ? '—' : m.avg + '%'}</b></div>
       <div class="stat"><small>ใช้งานล่าสุด</small><b style="font-size:22px;margin-top:10px">${agoS(m.lastAt)}</b></div>
     </div>
     <div class="stack">
-    <div class="card"><div class="card-h"><h2>คอร์สและความคืบหน้า</h2></div>${rows || '<div class="sub">ยังไม่มีสิทธิ์ในคอร์ส' + (isAdmin() ? '' : 'ของคุณ') + '</div>'}
-      ${m.uid && myCourses.length ? `<div class="row" style="margin-top:16px"><div class="field" style="flex:1;min-width:220px"><select id="mgCourse" aria-label="เลือกคอร์ส">${myCourses.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}</select></div><button class="btn solid sm" type="button" data-mgrant="${esc(m.key)}">ให้สิทธิ์คอร์สนี้</button></div>` : ''}
+    <div class="card"><div class="card-h"><h2>คอร์ส ใบงาน และความคืบหน้า</h2></div>${rows || '<div class="sub">ยังไม่มีสิทธิ์ในคอร์ส' + (isAdmin() ? '' : 'ของคุณ') + '</div>'}
+      ${m.uid && myCourses.length ? `<div class="row" style="margin-top:16px"><div class="field" style="flex:1;min-width:220px"><select id="mgCourse" aria-label="เลือกคอร์ส">${myCourses.map(c => `<option value="${esc(c.id)}">${isSheet(c) ? 'ใบงาน: ' : ''}${esc(c.title)}</option>`).join('')}</select></div><button class="btn solid sm" type="button" data-mgrant="${esc(m.key)}">ให้สิทธิ์</button></div>` : ''}
       ${!m.uid ? '<p class="note" style="margin-top:12px">บัญชีนี้ยังไม่เคยเข้าเว็บคอร์ส — ให้สิทธิ์คอร์สได้หลังจากเข้าสู่ระบบครั้งแรก</p>' : ''}</div>
     ${m.rv.length ? `<div class="card"><div class="card-h"><h2>ถอนสิทธิ์แล้ว</h2></div>${revokedList(m.rv, true)}</div>` : ''}
     ${isAdmin() ? `
@@ -568,10 +586,12 @@ function membersCsv() {
 async function openCourse(cid, tab) {
   const changed = !S.cur || S.cur.id !== cid;
   S.cur = courseOf(cid);
-  S.tab = ['info', 'lessons', 'students', 'news', 'invites', 'progress', 'games'].includes(tab) ? tab : (changed ? 'lessons' : S.tab);
+  const tabs = isSheet(S.cur) ? ['files', 'students', 'invites', 'info'] : ['info', 'lessons', 'students', 'news', 'invites', 'progress', 'games'];
+  S.tab = tabs.includes(tab) ? tab : (changed || !tabs.includes(S.tab) ? (isSheet(S.cur) ? 'files' : 'lessons') : S.tab);
   if (changed) { S.students = null; S.cprog = null; S.invites = null; S.news = null; S.gscores = null; S.packs = {}; }
   drawSide();
-  if (changed || !S.lessons) {
+  if (isSheet(S.cur)) S.lessons = [];   // ใบงานไม่มีบทเรียน
+  else if (changed || !S.lessons) {
     $('main').innerHTML = '<div class="skel" style="width:40%;height:28px"></div><div class="skel"></div>';
     let L = null;   // โหลดไม่ได้ต้องไม่ถือว่าว่าง ไม่งั้นบันทึกครั้งต่อไปจะล้างสารบัญ
     try { L = await KPC.listLessons(cid); } catch (e) { fail(e); }
@@ -584,35 +604,38 @@ function drawMain() {
   const c = S.cur; if (!c) return;
   document.title = c.title + ' · ห้องครู';
   const st = courseStats(c);
-  const T = [['lessons', '', `บทเรียน <span class="sub">${(S.lessons || []).length}</span>`], ['students', '', `นักเรียน${st.req ? ` <span class="count">${st.req}</span>` : ` <span class="sub">${st.n}</span>`}`], ['news', '', 'ประกาศ'], ['invites', '', 'โค้ดเชิญ'], ['progress', '', 'ความคืบหน้า']].concat((S.lessons || []).some(l => l.game) ? [['games', '', 'คะแนนเกม']] : []).concat([['info', '', 'ข้อมูลคอร์ส']]);
+  const T = isSheet(c) ? [['files', '', `ไฟล์ <span class="sub">${(c.files || []).length}</span>`], ['students', '', `ผู้มีสิทธิ์${st.req ? ` <span class="count">${st.req}</span>` : ` <span class="sub">${st.n}</span>`}`], ['invites', '', 'โค้ดเชิญ'], ['info', '', 'ข้อมูลใบงาน']] : [['lessons', '', `บทเรียน <span class="sub">${(S.lessons || []).length}</span>`], ['students', '', `นักเรียน${st.req ? ` <span class="count">${st.req}</span>` : ` <span class="sub">${st.n}</span>`}`], ['news', '', 'ประกาศ'], ['invites', '', 'โค้ดเชิญ'], ['progress', '', 'ความคืบหน้า']].concat((S.lessons || []).some(l => l.game) ? [['games', '', 'คะแนนเกม']] : []).concat([['info', '', 'ข้อมูลคอร์ส']]);
   $('main').innerHTML = `
     <div class="ph"><div>
-      <div class="row" style="gap:6px;margin-bottom:6px">${c.published ? '<span class="pill ok">● เผยแพร่แล้ว</span>' : '<span class="pill warn">○ ร่าง — นักเรียนยังไม่เห็น</span>'}${isAdmin() ? `<span class="pill">ผู้สอน: ${esc(staffName(c.owner))}</span>` : ''}</div>
+      <div class="row" style="gap:6px;margin-bottom:6px">${isSheet(c) ? '<span class="pill">📄 ใบงาน</span>' : ''}${c.published ? '<span class="pill ok">● เผยแพร่แล้ว</span>' : '<span class="pill warn">○ ร่าง — นักเรียนยังไม่เห็น</span>'}${isAdmin() ? `<span class="pill">ผู้สอน: ${esc(staffName(c.owner))}</span>` : ''}</div>
       <h1>${esc(c.title || c.id)}</h1><p class="mono" style="font-size:13px">${esc(c.id)}</p></div><span class="sp"></span>
-      <a class="btn sm" href="index.html#/c/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">ดูแบบนักเรียน ↗</a></div>
+      <a class="btn sm" href="index.html#/${isSheet(c) ? 's' : 'c'}/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">ดูแบบนักเรียน ↗</a></div>
     <div class="tabs" role="tablist">${T.map(t => `<button type="button" role="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[2]}</button>`).join('')}</div>
     <div id="pane"></div>`;
   history.replaceState(null, '', '#/c/' + encodeURIComponent(c.id) + '/' + S.tab);
-  ({ info: drawInfo, lessons: drawLessons, students: drawStudents, news: drawNews, invites: drawInvites, progress: drawProgress, games: drawGames })[S.tab]();
+  ({ files: drawFiles, info: drawInfo, lessons: drawLessons, students: drawStudents, news: drawNews, invites: drawInvites, progress: drawProgress, games: drawGames })[S.tab]();
 }
 
 /* ---------- ข้อมูลคอร์ส ---------- */
 function courseForm(c, isNew) {
   const opt = (list, v) => list.concat(v && !list.includes(v) ? [v] : []).map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const owners = [{ id: KPC.ADMIN_EMAIL, name: 'แอดมิน (ครูโกเมน)' }].concat(S.staff.filter(s => s.active || s.id === c.owner));
-  return `<div class="form" id="cform">
-    <div class="field full"><label>ชื่อคอร์ส</label><input type="text" name="title" value="${esc(c.title || '')}" placeholder="เช่น ฟิสิกส์ ม.4 กลศาสตร์"></div>
-    <div class="field"><label>รหัสคอร์ส (a-z 0-9 -)</label><input type="text" name="id" value="${esc(c.id || '')}" ${isNew ? '' : 'readonly'} placeholder="เช่น kp-mechanics-m4"><span class="hint">${isNew ? 'ใช้ในลิงก์ของคอร์ส — เปลี่ยนภายหลังไม่ได้' : 'เปลี่ยนไม่ได้'}</span></div>
+  const sh = isSheet(c), W = sh ? 'ใบงาน' : 'คอร์ส';
+  return `<div class="form" id="cform">${sh ? '<input type="hidden" name="kind" value="sheet">' : ''}
+    <div class="field full"><label>ชื่อ${W}</label><input type="text" name="title" value="${esc(c.title || '')}" placeholder="${sh ? 'เช่น ชุดฝึกโจทย์ การเคลื่อนที่แนวตรง' : 'เช่น ฟิสิกส์ ม.4 กลศาสตร์'}"></div>
+    <div class="field"><label>รหัส${W} (a-z 0-9 -)</label><input type="text" name="id" value="${esc(c.id || '')}" ${isNew ? '' : 'readonly'} placeholder="${sh ? 'เช่น ws-motion-m4' : 'เช่น kp-mechanics-m4'}"><span class="hint">${isNew ? 'ใช้ในลิงก์ของ' + W + ' — เปลี่ยนภายหลังไม่ได้' : 'เปลี่ยนไม่ได้'}</span></div>
     <div class="field"><label>ผู้สอน (แสดงบนการ์ด)</label><input type="text" name="author" value="${esc(c.author != null ? c.author : KPC.displayName())}"></div>
     <div class="field"><label>สาขา</label><select name="subject">${opt(SUBJECTS, c.subject || 'ฟิสิกส์')}</select></div>
     <div class="field"><label>ระดับชั้น</label><select name="level">${opt(LEVELS, c.level || 'ม.4')}</select></div>
     <div class="field full"><label>คำโปรย (บรรทัดเดียว แสดงบนการ์ด)</label><input type="text" name="summary" value="${esc(c.summary || '')}"></div>
     <div class="field"><label>ภาพปก (ลิงก์ ถ้ามี)</label><input type="url" name="cover" value="${esc(c.cover || '')}" placeholder="วางลิงก์แชร์ Google Drive หรือลิงก์รูป"><span class="hint">Google Drive: แชร์ไฟล์เป็น “ทุกคนที่มีลิงก์” · ขนาดแนะนำ 1600×850 (แนวนอน)</span><div id="coverPrev"></div></div>
     <div class="field"><label>ลำดับการแสดง (น้อยขึ้นก่อน)</label><input type="number" name="order" value="${esc(c.order || 0)}"></div>
-    <div class="field full"><label>คำแนะนำคอร์ส (แสดงเหนือบทที่ 1 · ทุกคนอ่านได้)</label><textarea name="body">${esc(c.body || '')}</textarea></div>
+    ${sh ? `<div class="field"><label>จำนวนหน้า (ถ้ามี)</label><input type="number" name="pages" min="0" step="1" value="${esc(c.pages || 0)}"></div>` : ''}
+    <div class="field full"><label>${sh ? 'รายละเอียดใบงาน (ทุกคนอ่านได้ · เช่น เนื้อหาที่ครอบคลุม จำนวนข้อ มีเฉลยไหม)' : 'คำแนะนำคอร์ส (แสดงเหนือบทที่ 1 · ทุกคนอ่านได้)'}</label><textarea name="body">${esc(c.body || '')}</textarea></div>
     ${isAdmin() && !isNew ? `<div class="field full"><label>ครูเจ้าของคอร์ส</label><select name="owner">${owners.map(o => `<option value="${esc(o.id)}"${o.id === c.owner ? ' selected' : ''}>${esc(o.name || o.id)}${o.id !== KPC.ADMIN_EMAIL ? ' · ' + esc(o.id) : ''}</option>`).join('')}</select><span class="hint">ครูเจ้าของแก้คอร์ส อนุมัตินักเรียน และดูความคืบหน้าได้ · เปลี่ยนแล้ว สิทธิ์/คำขอ/ความคืบหน้าจะย้ายตาม</span></div>` : ''}
     <div class="field full"><label>ราคา (บาท) <span class="sub">— 0 = ฟรี</span></label><input type="number" name="price" min="0" step="1" value="${esc(c.price || 0)}" style="max-width:200px"></div>
-    <label class="switchrow full" id="openRow"${c.price > 0 ? ' hidden' : ''}><input type="checkbox" name="openEnroll" class="chk"${c.openEnroll ? ' checked' : ''} style="width:20px;height:20px;accent-color:var(--accent)"><span class="bd"><b>สมัครแล้วเรียนได้ทันที</b><small>นักเรียนกดสมัครแล้วเรียนได้ทุกบท ไม่ต้องรอครูอนุมัติ · ปิดไว้ = กดขอสิทธิ์แล้วครูอนุมัติ</small></span></label>
+    ${sh ? `<p class="sub full" id="freeNote"${c.price > 0 ? ' hidden' : ''}>ใบงานฟรี: นักเรียนเข้าสู่ระบบแล้วกดรับ โหลดได้ทันที</p>` : bundleField(c)}
+    <label class="switchrow full" id="openRow"${c.price > 0 || sh ? ' hidden' : ''}><input type="checkbox" name="openEnroll" class="chk"${c.openEnroll ? ' checked' : ''} style="width:20px;height:20px;accent-color:var(--accent)"><span class="bd"><b>สมัครแล้วเรียนได้ทันที</b><small>นักเรียนกดสมัครแล้วเรียนได้ทุกบท ไม่ต้องรอครูอนุมัติ · ปิดไว้ = กดขอสิทธิ์แล้วครูอนุมัติ</small></span></label>
     <div class="full paybox" id="payFields"${c.price > 0 ? '' : ' hidden'}>
       <div class="form" style="grid-template-columns:1fr">
         <div class="field"><label>พร้อมเพย์ (เบอร์มือถือ 10 หลัก หรือเลขบัตรประชาชน 13 หลัก)</label><input type="text" name="promptpay" inputmode="numeric" placeholder="08x-xxx-xxxx"><span class="hint">นักเรียนที่ล็อกอินแล้วเท่านั้นที่เห็น QR · ผู้เยี่ยมชมไม่เห็นเลขนี้</span></div>
@@ -621,15 +644,28 @@ function courseForm(c, isNew) {
       </div>
       <div class="payqr" id="payPreview"><div class="qh">ตัวอย่าง QR</div><span>ใส่เลขพร้อมเพย์</span></div>
     </div>
-    <label class="switchrow full"><input type="checkbox" name="published" class="chk"${c.published ? ' checked' : ''} style="width:20px;height:20px;accent-color:var(--accent)"><span class="bd"><b>เผยแพร่คอร์สนี้</b><small>นักเรียนเห็นคอร์สในหน้ารายการ และกดขอสิทธิ์ได้</small></span></label>
+    <label class="switchrow full"><input type="checkbox" name="published" class="chk"${c.published ? ' checked' : ''} style="width:20px;height:20px;accent-color:var(--accent)"><span class="bd"><b>เผยแพร่${W}นี้</b><small>${sh ? 'นักเรียนเห็นใบงานในหน้าร้าน และกดซื้อได้' : 'นักเรียนเห็นคอร์สในหน้ารายการ และกดขอสิทธิ์ได้'}</small></span></label>
   </div>`;
+}
+// ใบงานที่ได้พร้อมคอร์ส: เลือกได้เฉพาะใบงานของเจ้าของคอร์สเดียวกัน (rules ตรวจ) · แสดงเมื่อคอร์สมีราคา
+function bundleField(c) {
+  const owner = c.owner || KPC.email(), list = sheetsOnly().filter(x => x.owner === owner), on = c.sheets || [];
+  const stale = on.filter(id => !list.some(x => x.id === id));
+  return `<div class="field full" id="bundleRow"${c.price > 0 ? '' : ' hidden'}><label>ใบงานที่ได้พร้อมคอร์ส</label>
+    ${list.length ? list.map(x => `<label class="switchrow" style="margin-top:6px"><input type="checkbox" name="bundle" value="${esc(x.id)}"${on.includes(x.id) ? ' checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)"><span class="bd"><b>${esc(x.title)}</b><small>${x.price > 0 ? KPC.baht(x.price) : 'ฟรี'} · ${(x.files || []).length} ไฟล์${x.published ? '' : ' · ยังเป็นร่าง'}</small></span></label>`).join('') : '<span class="sub">ยังไม่มีใบงาน — สร้างที่เมนู “ใบงาน” ด้านซ้าย</span>'}
+    ${stale.map(id => `<input type="hidden" name="bundle" value="${esc(id)}" data-checked="1">`).join('')}
+    <span class="hint">นักเรียนที่ได้สิทธิ์เรียนคอร์สนี้ (จ่ายเงิน โค้ดเชิญ หรือครูให้) โหลดใบงานที่ติ๊กได้ทันที ไม่ต้องซื้อแยก · คอร์สฟรีไม่ปลดล็อกใบงาน · เอาออกภายหลัง คนที่ได้ไปแล้วยังโหลดได้</span></div>`;
 }
 function readCourseForm() {
   const f = $('cform'), v = n => f.querySelector(`[name="${n}"]`);
   const o = { id: slug(v('id').value), title: v('title').value.trim(), subject: v('subject').value, level: v('level').value, author: v('author').value.trim(),
     order: Number(v('order').value) || 0, summary: v('summary').value.trim(), cover: v('cover').value.trim(), body: v('body').value, published: v('published').checked,
     price: Math.max(0, Math.round(Number(v('price').value) || 0)) };
-  o.openEnroll = !o.price && v('openEnroll').checked;
+  if (v('kind')) { o.kind = 'sheet'; o.pages = Math.max(0, Math.round(Number(v('pages').value) || 0)); o.openEnroll = !o.price; }
+  else {
+    o.openEnroll = !o.price && v('openEnroll').checked;
+    o.sheets = [...f.querySelectorAll('[name=bundle]')].filter(x => x.checked || x.dataset.checked).map(x => x.value);
+  }
   if (v('owner')) o.owner = v('owner').value;
   return o;
 }
@@ -641,7 +677,10 @@ function payPreview() {
   const f = $('cform'); if (!f) return;
   const price = Number(f.querySelector('[name=price]').value) || 0, p = readPay(), box = $('payPreview');
   $('payFields').hidden = !(price > 0);
-  $('openRow').hidden = price > 0;
+  const sh = !!f.querySelector('[name=kind]');
+  $('openRow').hidden = price > 0 || sh;
+  if ($('bundleRow')) $('bundleRow').hidden = !(price > 0);
+  if ($('freeNote')) $('freeNote').hidden = price > 0;
   const payload = KPC.promptpay(p.promptpay, price);
   if (!payload || !window.qrcode) { box.innerHTML = `<div class="qh">ตัวอย่าง QR</div><span>${p.promptpay ? 'เลขพร้อมเพย์ไม่ถูกรูปแบบ' : 'ใส่เลขพร้อมเพย์'}</span>`; return; }
   const qr = qrcode(0, 'M'); qr.addData(payload); qr.make();
@@ -664,17 +703,19 @@ async function fillPayForm(cid) {
   payPreview();
 }
 function drawInfo() {
-  $('pane').innerHTML = `<div class="stack"><div class="card"><div class="card-h"><h2>ข้อมูลคอร์ส</h2></div>${courseForm(S.cur)}
+  const sh = isSheet(S.cur);
+  $('pane').innerHTML = `<div class="stack"><div class="card"><div class="card-h"><h2>ข้อมูล${sh ? 'ใบงาน' : 'คอร์ส'}</h2></div>${courseForm(S.cur)}
     <div class="row" style="margin-top:16px"><button class="btn solid" type="button" data-act="save-course">💾 บันทึก</button></div></div>
-    <div class="note">ข้อมูลในแท็บนี้ + รายชื่อบท (ไม่รวมเนื้อหา) ทุกคนเห็นได้เมื่อเผยแพร่ ส่วนเนื้อหาบท คลิป เอกสาร แบบทดสอบ เปิดเฉพาะนักเรียนที่ได้รับสิทธิ์ หรือบทที่ติ๊ก “ทดลองเรียนฟรี”</div>
-    <div class="card danger-zone"><div class="card-h"><h3>ลบคอร์ส</h3></div><p class="sub" style="margin-bottom:12px">ลบคอร์สและบทเรียนทั้งหมด (สิทธิ์และความคืบหน้าของนักเรียนยังเก็บไว้) — ย้อนกลับไม่ได้</p><button class="btn bad sm" type="button" data-act="del-course">🗑 ลบคอร์สนี้</button></div></div>`;
+    <div class="note">${sh ? 'ข้อมูลในแท็บนี้ + ชื่อไฟล์ ทุกคนเห็นได้เมื่อเผยแพร่ ส่วนตัวไฟล์และลิงก์ เปิดเฉพาะคนที่ได้สิทธิ์' : 'ข้อมูลในแท็บนี้ + รายชื่อบท (ไม่รวมเนื้อหา) ทุกคนเห็นได้เมื่อเผยแพร่ ส่วนเนื้อหาบท คลิป เอกสาร แบบทดสอบ เปิดเฉพาะนักเรียนที่ได้รับสิทธิ์ หรือบทที่ติ๊ก “ทดลองเรียนฟรี”'}</div>
+    <div class="card danger-zone"><div class="card-h"><h3>ลบ${sh ? 'ใบงาน' : 'คอร์ส'}</h3></div><p class="sub" style="margin-bottom:12px">${sh ? 'ลบใบงานและไฟล์ทั้งหมด (รายชื่อคนที่ได้สิทธิ์ยังเก็บไว้)' : 'ลบคอร์สและบทเรียนทั้งหมด (สิทธิ์และความคืบหน้าของนักเรียนยังเก็บไว้)'} — ย้อนกลับไม่ได้</p><button class="btn bad sm" type="button" data-act="del-course">🗑 ลบ${sh ? 'ใบงาน' : 'คอร์ส'}นี้</button></div></div>`;
   fillPayForm(S.cur.id); coverPreview();
 }
-function drawNewCourse() {
-  document.title = 'คอร์สใหม่ · ห้องครู';
-  $('main').innerHTML = `<div class="ph"><div><h1>＋ คอร์สใหม่</h1><p>สร้างแล้วเพิ่มบทเรียนต่อได้เลย · คอร์สใหม่เป็นร่างจนกว่าจะติ๊กเผยแพร่</p></div></div>
-    <div class="card">${courseForm({ published: false }, true)}
-    <div class="row" style="margin-top:16px"><button class="btn solid" type="button" data-act="create-course">สร้างคอร์ส</button><a class="btn" href="#/">ยกเลิก</a></div></div>`;
+function drawNewCourse(sheet) {
+  const W = sheet ? 'ใบงาน' : 'คอร์ส';
+  document.title = W + 'ใหม่ · ห้องครู';
+  $('main').innerHTML = `<div class="ph"><div><h1>＋ ${W}ใหม่</h1><p>${sheet ? 'สร้างแล้วอัปโหลด PDF หรือวางลิงก์ Google Drive ต่อได้เลย · ขายเดี่ยว หรือแถมกับคอร์สที่มีราคาได้' : 'สร้างแล้วเพิ่มบทเรียนต่อได้เลย'} · ${W}ใหม่เป็นร่างจนกว่าจะติ๊กเผยแพร่</p></div></div>
+    <div class="card">${courseForm(sheet ? { published: false, kind: 'sheet' } : { published: false }, true)}
+    <div class="row" style="margin-top:16px"><button class="btn solid" type="button" data-act="create-course">สร้าง${W}</button><a class="btn" href="#/">ยกเลิก</a></div></div>`;
   const t = document.querySelector('#cform [name=title]'), id = document.querySelector('#cform [name=id]');
   t.focus();
   t.addEventListener('input', () => { if (!id.dataset.touched) id.value = slug(t.value); });
@@ -844,6 +885,64 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- นักเรียน / สิทธิ์ ---------- */
+/* ---------- ไฟล์ของใบงาน ---------- */
+function drawFiles() {
+  const c = S.cur, F = c.files || [];
+  const via = coursesOnly().filter(x => (x.sheets || []).includes(c.id));
+  $('pane').innerHTML = `<div class="stack">
+    <div class="card"><div class="card-h"><h2>ไฟล์ในใบงาน</h2><span class="pill">${F.length} ไฟล์</span></div>
+      ${F.length ? F.map((f, i) => `<div class="lrow"><span class="t"><b>${f.type === 'pdf' ? '📄' : '🔗'} ${esc(f.name)}</b><small><span>${f.type === 'pdf' ? 'PDF · ' + KPC.fmtSize(f.size) : 'ลิงก์'}</span></small></span>
+        <div class="acts"><button class="btn xs" type="button" data-fopen="${esc(f.id)}">${f.type === 'pdf' ? 'เปิดดู' : 'เปิดลิงก์'}</button>
+        <button class="btn xs" type="button" data-fmove="${i}|-1"${i ? '' : ' disabled'} aria-label="เลื่อนขึ้น">↑</button><button class="btn xs" type="button" data-fmove="${i}|1"${i < F.length - 1 ? '' : ' disabled'} aria-label="เลื่อนลง">↓</button>
+        <button class="btn xs" type="button" data-frename="${esc(f.id)}">เปลี่ยนชื่อ</button><button class="btn bad xs" type="button" data-fdel="${esc(f.id)}">ลบ</button></div></div>`).join('')
+        : '<div class="empty"><span class="ic">📄</span>ยังไม่มีไฟล์ — อัปโหลด PDF หรือวางลิงก์ Google Drive ด้านล่าง</div>'}
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="card-h"><h2>อัปโหลด PDF</h2></div>
+        <div class="field"><label for="pdfFile">ไฟล์ PDF (ไม่เกิน ${KPC.fmtSize(KPC.PDF_MAX)})</label><input type="file" id="pdfFile" accept="application/pdf,.pdf"></div>
+        <div class="field" style="margin-top:10px"><label for="pdfName">ชื่อที่นักเรียนเห็น</label><input type="text" id="pdfName" maxlength="120" placeholder="เว้นว่าง = ใช้ชื่อไฟล์"></div>
+        <div class="row" style="margin-top:12px"><button class="btn solid" type="button" data-act="pdf-upload">อัปโหลด</button><span class="sub" id="upSt"></span></div>
+        <p class="sub" style="margin-top:10px">เก็บไว้ในระบบ เฉพาะคนที่ได้สิทธิ์ดาวน์โหลดได้ · ไฟล์ใหญ่กว่านี้ให้ลดขนาด PDF หรือใช้ลิงก์ · ระบบไม่ได้สำรองเนื้อไฟล์ เก็บต้นฉบับไว้ในเครื่องด้วย</p></div>
+      <div class="card"><div class="card-h"><h2>ลิงก์ Google Drive</h2></div>
+        <div class="field"><label for="lnkUrl">ลิงก์</label><input type="url" id="lnkUrl" placeholder="https://drive.google.com/…"></div>
+        <div class="field" style="margin-top:10px"><label for="lnkName">ชื่อที่นักเรียนเห็น</label><input type="text" id="lnkName" maxlength="120" placeholder="เช่น ใบงานชุดที่ 1 (ไฟล์ Drive)"></div>
+        <div class="row" style="margin-top:12px"><button class="btn solid" type="button" data-act="link-add">เพิ่มลิงก์</button></div>
+        <p class="sub" style="margin-top:10px">ลิงก์ซ่อนไว้ให้เห็นเฉพาะคนที่ได้สิทธิ์ แต่คนที่ได้ลิงก์ส่งต่อได้ · ใน Drive ตั้งแชร์เป็น “ทุกคนที่มีลิงก์ ดูได้” · เหมาะกับไฟล์ใหญ่</p></div>
+    </div>
+    <div class="note">${via.length ? 'ได้พร้อมคอร์ส: ' + via.map(x => `<a class="link" href="#/c/${encodeURIComponent(x.id)}/info">${esc(x.title)}</a>${x.price > 0 ? '' : ' (คอร์สฟรี — ไม่ปลดล็อก)'}`).join(' · ') : 'ยังไม่ได้แถมกับคอร์สไหน — ติ๊กได้ที่แท็บข้อมูลคอร์สของคอร์สที่มีราคา'}</div></div>`;
+}
+async function fileAction(el, d) {
+  const c = S.cur, F = (c.files || []).slice();
+  if (d.fopen) {
+    const f = F.find(x => x.id === d.fopen); if (!f) return;
+    const w = window.open('', '_blank');   // เปิดก่อนรอ ไม่งั้นเบราว์เซอร์บล็อก popup
+    el.disabled = true;
+    try {
+      const r = await KPC.sheetFile(c.id, f.id);
+      if (!r) throw new Error('ไม่พบไฟล์');
+      if (r.type === 'link') { if (w) w.location = r.url; else location.href = r.url; }
+      else { const u = URL.createObjectURL(r.blob); if (w) w.location = u; else window.open(u, '_blank'); }
+    } catch (err) { if (w) w.close(); fail(err); }
+    el.disabled = false; return;
+  }
+  if (d.fmove) {
+    const [i, dir] = d.fmove.split('|').map(Number), j = i + dir; if (j < 0 || j >= F.length) return;
+    [F[i], F[j]] = [F[j], F[i]];
+  } else if (d.frename) {
+    const f = F.find(x => x.id === d.frename); if (!f) return;
+    const name = prompt('ชื่อไฟล์ที่นักเรียนเห็น', f.name); if (name === null || !name.trim()) return;
+    F[F.indexOf(f)] = Object.assign({}, f, { name: name.trim().slice(0, 120) });
+  } else if (d.fdel) {
+    const f = F.find(x => x.id === d.fdel); if (!f) return;
+    if (!confirm(`ลบ “${f.name}”?\nคนที่ซื้อแล้วจะโหลดไฟล์นี้ไม่ได้อีก · ย้อนกลับไม่ได้`)) return;
+    el.disabled = true;
+    try { await A.dropFile(c, f.id); c.files = F.filter(x => x.id !== f.id); toast('ลบไฟล์แล้ว'); drawMain(); } catch (err) { fail(err); el.disabled = false; }
+    return;
+  }
+  el.disabled = true;
+  try { await A.saveFileList(c, F); c.files = F; drawMain(); } catch (err) { fail(err); el.disabled = false; }
+}
+
 async function drawStudents() {
   const c = S.cur;
   $('pane').innerHTML = '<div class="skel"></div><div class="skel" style="width:60%"></div>';
@@ -858,7 +957,7 @@ async function drawStudents() {
     </div>
     <div class="card"><div class="card-h"><h2>🎓 นักเรียนที่มีสิทธิ์</h2><span class="pill">${S.students.length} คน</span></div>
       ${S.students.length ? `<div class="tw"><table><tr><th>นักเรียน</th><th>ได้สิทธิ์เมื่อ</th><th></th></tr>
-        ${S.students.sort((a, b) => String(a.name || a.email).localeCompare(String(b.name || b.email), 'th')).map(u => `<tr><td><b>${esc(u.name || '—')}</b><br><small>${esc(u.email)}${u.contact ? ' · ' + esc(u.contact) : ''}${u.code ? ' · โค้ดเชิญ ' + esc(fmtCode(u.code)) : ''}</small></td><td><small>${fmtTime(u.createdAt)}</small></td>
+        ${S.students.sort((a, b) => String(a.name || a.email).localeCompare(String(b.name || b.email), 'th')).map(u => `<tr><td><b>${esc(u.name || '—')}</b><br><small>${esc(u.email)}${u.contact ? ' · ' + esc(u.contact) : ''}${u.code ? ' · โค้ดเชิญ ' + esc(fmtCode(u.code)) : ''}${u.by === 'bundle' ? ' · ได้พร้อมคอร์ส ' + esc((courseOf(u.via) || {}).title || u.via) : ''}</small></td><td><small>${fmtTime(u.createdAt)}</small></td>
           <td><div class="acts"><button class="btn xs" type="button" data-msg="${esc(u.uid)}|${esc(c.id)}">ส่งข้อความ</button><button class="btn bad xs" type="button" data-revoke="${esc(u.uid)}">ถอนสิทธิ์</button></div></td></tr>`).join('')}</table></div>` : '<div class="empty"><span class="ic">🎓</span>ยังไม่มีนักเรียน — อนุมัติคำขอ หรือให้สิทธิ์ด้วยอีเมล</div>'}
     </div>
     ${S.revoked.some(r => r.courseId === c.id) ? `<div class="card"><div class="card-h"><h2>ถอนสิทธิ์แล้ว</h2><span class="pill">${S.revoked.filter(r => r.courseId === c.id).length} คน</span></div>${revokedList(S.revoked.filter(r => r.courseId === c.id), false)}</div>` : ''}</div>`;
@@ -910,9 +1009,9 @@ async function drawNews() {
 
 /* ---------- โค้ดเชิญ: หนึ่งโค้ดต่อหนึ่งบัญชี ใส่แล้วเข้าเรียนได้ทันที ---------- */
 const fmtCode = code => code.slice(0, 5) + '-' + code.slice(5);
-const courseLink = c => location.href.split(/[?#]/)[0].replace(/admin\.html$/, '') + '#/c/' + encodeURIComponent(c.id);
+const courseLink = c => location.href.split(/[?#]/)[0].replace(/admin\.html$/, '') + (isSheet(c) ? '#/s/' : '#/c/') + encodeURIComponent(c.id);
 // ข้อความพร้อมส่งให้นักเรียน
-const inviteMessage = (c, x) => `คอร์ส: ${c.title}\nโค้ดเชิญ: ${fmtCode(x.id)}${x.email ? '\nใช้ได้เฉพาะอีเมล: ' + x.email : ''}\nเข้าเรียน: ${courseLink(c)}`;
+const inviteMessage = (c, x) => `${isSheet(c) ? 'ใบงาน' : 'คอร์ส'}: ${c.title}\nโค้ดเชิญ: ${fmtCode(x.id)}${x.email ? '\nใช้ได้เฉพาะอีเมล: ' + x.email : ''}\n${isSheet(c) ? 'เปิดใบงาน' : 'เข้าเรียน'}: ${courseLink(c)}`;
 async function drawInvites() {
   const c = S.cur;
   $('pane').innerHTML = '<div class="skel" style="height:120px"></div>';
@@ -1084,6 +1183,7 @@ document.addEventListener('click', async e => {
   if (d.recheck !== undefined) { await KPC.refreshMe(); location.reload(); return; }
   if (d.copy !== undefined) { try { await navigator.clipboard.writeText(KPC.user().email); toast('คัดลอกอีเมลแล้ว'); } catch (err) { toast(KPC.user().email); } return; }
   if (d.tab) { S.tab = d.tab; S.editLid = null; return drawMain(); }
+  if (d.fopen || d.fdel || d.frename || d.fmove) return fileAction(el, d);
   if (d.edit) { S.editLid = d.edit; return drawLessons(); }
   if (d.glid) { S.gameLid = d.glid; return drawGames(); }
   if (d.slip) {
@@ -1207,18 +1307,39 @@ document.addEventListener('click', async e => {
   switch (d.act) {
     case 'import': return $('importFile').click();
     case 'new-course': location.hash = '#/new'; return;
+    case 'new-sheet': location.hash = '#/new-sheet'; return;
+    case 'pdf-upload': {
+      const inp = $('pdfFile'), file = inp && inp.files[0]; if (!file) return toast('เลือกไฟล์ PDF ก่อน', true);
+      const c = S.cur, st = $('upSt'); el.disabled = true;
+      try {
+        const meta = await A.uploadPdf(c, file, $('pdfName').value.trim() || file.name.replace(/\.pdf$/i, ''), p => { if (st) st.textContent = 'กำลังอัปโหลด ' + Math.round(p * 100) + '%'; });
+        c.files = (c.files || []).concat([meta]); toast('อัปโหลด “' + meta.name + '” แล้ว'); drawMain();
+      } catch (err) { fail(err); el.disabled = false; if (st) st.textContent = ''; }
+      return;
+    }
+    case 'link-add': {
+      const c = S.cur, url = $('lnkUrl').value.trim(), name = $('lnkName').value.trim();
+      if (!KPC.linkOk(url)) return toast('ลิงก์ต้องขึ้นต้นด้วย https://', true);
+      if (!name) return toast('ใส่ชื่อที่นักเรียนเห็นก่อน', true);
+      el.disabled = true;
+      try { const meta = await A.addLink(c, name, url); c.files = (c.files || []).concat([meta]); toast('เพิ่มลิงก์แล้ว'); drawMain(); }
+      catch (err) { fail(err); el.disabled = false; }
+      return;
+    }
     case 'create-course': {
-      const c = readCourseForm();
-      if (!c.title) return toast('ใส่ชื่อคอร์สก่อน', true);
-      if (!c.id) return toast('ใส่รหัสคอร์ส (a-z 0-9 -)', true);
+      const c = readCourseForm(), W = c.kind === 'sheet' ? 'ใบงาน' : 'คอร์ส';
+      if (!c.title) return toast('ใส่ชื่อ' + W + 'ก่อน', true);
+      if (!c.id) return toast('ใส่รหัส' + W + ' (a-z 0-9 -)', true);
       if (courseOf(c.id)) return toast('รหัสนี้มีแล้ว', true);
       const pay = readPay(), pe = payError(c, pay); if (pe) return toast(pe, true);
       el.disabled = true;
       try {
         if (await KPC.getCourse(c.id).catch(() => null)) { el.disabled = false; return toast('รหัสนี้มีคอร์สอื่นใช้แล้ว', true); }
-        await A.saveCourse(c.id, Object.assign(c, { owner: KPC.email(), outline: [], lessonCount: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp() }));
+        await A.saveCourse(c.id, Object.assign(c, { owner: KPC.email(), createdAt: firebase.firestore.FieldValue.serverTimestamp() }, c.kind === 'sheet' ? { files: [] } : { outline: [], lessonCount: 0 }));
         if (c.price > 0 || pay.promptpay) await A.savePayInfo(c.id, pay);
-        await refreshAll(); location.hash = '#/c/' + encodeURIComponent(c.id) + '/lessons'; toast('สร้างคอร์สแล้ว — เพิ่มบทเรียนต่อได้เลย');
+        await refreshAll();
+        if (c.kind === 'sheet') { location.hash = '#/c/' + encodeURIComponent(c.id) + '/files'; toast('สร้างใบงานแล้ว — เพิ่มไฟล์ต่อได้เลย'); }
+        else { location.hash = '#/c/' + encodeURIComponent(c.id) + '/lessons'; toast('สร้างคอร์สแล้ว — เพิ่มบทเรียนต่อได้เลย'); }
       } catch (err) { fail(err); el.disabled = false; }
       return;
     }
@@ -1231,15 +1352,16 @@ document.addEventListener('click', async e => {
         await A.saveCourse(S.cur.id, c); Object.assign(S.cur, c);
         if (c.price > 0 || pay.promptpay) await A.savePayInfo(S.cur.id, pay);
         if (newOwner && newOwner !== S.cur.owner) { const n = await A.reassign(S.cur.id, newOwner); toast(`โอนคอร์สให้ ${staffName(newOwner)} แล้ว (ย้าย ${n} รายการ)`); await reloadCourseData(); }
-        else toast('บันทึกข้อมูลคอร์สแล้ว');
+        else toast(isSheet(S.cur) ? 'บันทึกข้อมูลใบงานแล้ว' : 'บันทึกข้อมูลคอร์สแล้ว');
         drawSide(); drawMain();
       } catch (err) { fail(err); el.disabled = false; }
       return;
     }
     case 'del-course': {
       const cid = S.cur.id;
-      if (prompt(`ลบคอร์สและบทเรียนทั้งหมด (สิทธิ์และความคืบหน้าของนักเรียนยังอยู่)\nพิมพ์รหัสคอร์ส "${cid}" เพื่อยืนยัน`) !== cid) return;
-      try { await A.deleteCourse(cid); S.cur = null; await refreshAll(); location.hash = '#/'; toast('ลบคอร์สแล้ว'); } catch (err) { fail(err); }
+      const sh = isSheet(S.cur);
+      if (prompt(sh ? `ลบใบงานและไฟล์ทั้งหมด (รายชื่อคนที่ได้สิทธิ์ยังอยู่)\nพิมพ์รหัสใบงาน "${cid}" เพื่อยืนยัน` : `ลบคอร์สและบทเรียนทั้งหมด (สิทธิ์และความคืบหน้าของนักเรียนยังอยู่)\nพิมพ์รหัสคอร์ส "${cid}" เพื่อยืนยัน`) !== cid) return;
+      try { await A.deleteCourse(cid); S.cur = null; await refreshAll(); location.hash = '#/'; toast(sh ? 'ลบใบงานแล้ว' : 'ลบคอร์สแล้ว'); } catch (err) { fail(err); }
       return;
     }
     case 'new-lesson': S.editLid = A.newLessonId(S.cur.id); return drawLessons();
@@ -1319,7 +1441,7 @@ document.addEventListener('click', async e => {
       return drawInvites();
     }
     case 'invite-copy-all': {
-      const t = `คอร์ส: ${S.cur.title}\nเข้าเรียน: ${courseLink(S.cur)}\nโค้ดเชิญ (คนละ 1 โค้ด):\n` + (S.invites || []).filter(x => !x.usedBy).map(x => fmtCode(x.id) + (x.email ? ' — ' + x.email : '')).join('\n');
+      const t = `${isSheet(S.cur) ? 'ใบงาน' : 'คอร์ส'}: ${S.cur.title}\n${isSheet(S.cur) ? 'เปิดใบงาน' : 'เข้าเรียน'}: ${courseLink(S.cur)}\nโค้ดเชิญ (คนละ 1 โค้ด):\n` + (S.invites || []).filter(x => !x.usedBy).map(x => fmtCode(x.id) + (x.email ? ' — ' + x.email : '')).join('\n');
       try { await navigator.clipboard.writeText(t); toast('คัดลอกแล้ว'); } catch (err) { toast('คัดลอกไม่ได้ เบราว์เซอร์ไม่อนุญาต', true); }
       return;
     }

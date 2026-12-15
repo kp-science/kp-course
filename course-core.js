@@ -411,6 +411,116 @@ KPC.listLessons = async function (cid) {
   return docs(snap).sort((a, b) => (a.order || 0) - (b.order || 0));
 };
 
+/* ---------- ใบงาน (ขายเอกสาร) ----------
+   ใบงาน = courses/{sid} ที่ kind 'sheet' (ใช้ราคา/คำขอ/สลิป/โค้ดเชิญ/enrollments ชุดเดียวกับคอร์ส)
+   courses.files = [{ id, name, type: 'pdf'|'link', size, parts }] รายชื่อไฟล์ (ทุกคนเห็น ไม่มีลิงก์)
+   courses/{sid}/files/{fid} = ของลับ: { type, name, url } หรือ { type:'pdf', name, size, parts } + /parts/{n} { data: base64 }
+   courses.sheets = รหัสใบงานที่ได้พร้อมคอร์ส (คอร์สมีราคา + เจ้าของเดียวกัน) */
+KPC.isSheet = c => !!c && c.kind === 'sheet';
+KPC.PDF_MAX = 8 * 1024 * 1024;   // ไฟล์ละไม่เกิน 8 MB (เก็บใน Firestore เพราะแผนฟรีไม่มี Storage)
+KPC.PART = 750000;               // ตัวอักษร base64 ต่อชิ้น (rules รับ ≤ 800,000 · เอกสารละไม่เกิน 1 MiB)
+KPC.fmtSize = b => !b ? '' : b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1) + ' MB';
+// อ่านไฟล์ของใบงาน: ลิงก์ → { type:'link', url, name } · PDF → { type:'pdf', name, blob } · ไม่มีสิทธิ์ = null
+KPC.sheetFile = async function (sid, fid, onProgress) {
+  const ref = col('courses').doc(sid).collection('files').doc(fid);
+  let f;
+  try { f = await KPC.read(() => ref.get({ source: 'server' })); }
+  catch (e) { if (e.code === 'permission-denied') return null; throw e; }
+  if (!f.exists) return null;
+  const d = f.data();
+  if (d.type !== 'pdf') return { type: 'link', url: d.url || '', name: d.name || '' };
+  const n = Number(d.parts) || 0, chunks = [];
+  for (let k = 0; k < n; k++) {
+    const p = await KPC.read(() => ref.collection('parts').doc(String(k)).get({ source: 'server' }));
+    if (!p.exists) throw new Error('ไฟล์ไม่ครบ (ชิ้นที่ ' + (k + 1) + ') — ให้ครูอัปโหลดใหม่');
+    chunks.push(p.data().data);
+    if (onProgress) onProgress((k + 1) / n);
+  }
+  const bin = atob(chunks.join('')), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { type: 'pdf', name: d.name || 'worksheet.pdf', blob: new Blob([bytes], { type: 'application/pdf' }) };
+};
+// มีสิทธิ์โหลดใบงานไหม (ฝั่งหน้าเว็บ · rules ตรวจซ้ำตอนอ่านไฟล์)
+// ได้พร้อมคอร์ส (by 'bundle') ใช้ได้ตราบที่ยังมีสิทธิ์ในคอร์ส via
+KPC.canSheet = s => {
+  if (!s || !KPC.user()) return false;
+  if (KPC.ownsCourse(s) || KPC.enrolled.includes('*')) return true;
+  const e = KPC.enrollDocs.find(d => d.courseId === s.id);
+  if (!e) return KPC.enrolled.includes(s.id);   // ระบบเดิม students.courses
+  return e.by !== 'bundle' || KPC.enrollDocs.some(d => d.courseId === e.via && d.by !== 'bundle');
+};
+// รับใบงานที่ได้พร้อมคอร์ส: คอร์สมีราคาที่ตัวเองมีสิทธิ์ (enrollment จริง) + ใบงานเจ้าของเดียวกัน
+// ลองครั้งเดียวต่อบัญชีต่อใบงานต่อการเปิดหน้า · rules ปฏิเสธ (เช่น เคยถูกถอนสิทธิ์ใบงาน) = เงียบ
+const claimTried = new Set();
+KPC.claimBundles = async function (courses, sheets) {
+  const u = KPC.user(), got = []; if (!u) return got;
+  // รายการ bundle ที่คอร์ส via ถูกถอนแล้ว = ใช้ไม่ได้ → ลบทิ้ง (rules ให้ลบของตัวเองได้)
+  // ไม่ลบไว้จะขวางการซื้อ/โค้ดเชิญ/ครูให้สิทธิ์ใบงานนี้ภายหลัง (เขียนทับเอกสารเดิม = update ซึ่ง rules ไม่ให้)
+  for (const d of KPC.enrollDocs.filter(d => d.by === 'bundle' && !KPC.enrollDocs.some(x => x.courseId === d.via && x.by !== 'bundle'))) {
+    try {
+      await KPC.write(col('enrollments').doc(pid(u.uid, d.courseId)).delete());
+      KPC.enrollDocs = KPC.enrollDocs.filter(x => x !== d);
+      KPC.enrolled = KPC.enrolled.filter(x => x !== d.courseId);
+    } catch (e) { console.warn('bundle cleanup', e.code || e); }
+  }
+  for (const c of courses || []) {
+    if (!(c.price > 0) || !KPC.enrollDocs.some(d => d.courseId === c.id && d.by !== 'bundle')) continue;
+    for (const sid of c.sheets || []) {
+      const s = (sheets || []).find(x => x.id === sid), key = u.uid + '_' + sid;
+      if (!s || s.owner !== c.owner || claimTried.has(key)) continue;
+      if (KPC.enrollDocs.some(d => d.courseId === sid)) continue;   // มีสิทธิ์อยู่แล้ว
+      claimTried.add(key);
+      try {
+        await KPC.write(col('enrollments').doc(pid(u.uid, sid)).set({ uid: u.uid, email: u.email || '', name: KPC.displayName(), courseId: sid, owner: s.owner, by: 'bundle', via: c.id, createdAt: FS().serverTimestamp() }));
+        KPC.enrolled = Array.from(new Set(KPC.enrolled.concat(sid)));
+        KPC.enrollDocs = KPC.enrollDocs.concat({ courseId: sid, by: 'bundle', via: c.id, createdAt: { seconds: Date.now() / 1000 } });
+        got.push(s);
+      } catch (e) { console.warn('bundle', sid, e.code || e); }
+    }
+  }
+  return got;
+};
+// ประทับ “อีเมลผู้ซื้อ · วันที่” ที่ขอบล่างทุกหน้า (pdf-lib จาก cdnjs โหลดเมื่อใช้ครั้งแรก)
+// ฟอนต์มาตรฐานของ PDF ไม่มีอักษรไทย จึงใช้อีเมล (ตัวอักษรอังกฤษ) ไม่ใช้ชื่อ
+let pdfLibP = null;
+const loadPdfLib = () => pdfLibP = pdfLibP || new Promise((ok, no) => {
+  if (W.PDFLib) return ok(W.PDFLib);
+  const sc = document.createElement('script');
+  sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+  sc.integrity = 'sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI';
+  sc.crossOrigin = 'anonymous';
+  sc.onload = () => ok(W.PDFLib);
+  sc.onerror = () => { pdfLibP = null; no(new Error('โหลดตัวประทับชื่อไม่สำเร็จ')); };
+  document.head.appendChild(sc);
+});
+KPC.stampText = () => {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  return ('Licensed to ' + ((KPC.user() || {}).email || '') + ' | ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' | KP Science - do not share').replace(/[^\x20-\x7e]/g, '');
+};
+KPC.stampPdf = async function (blob, text) {
+  const P = await loadPdfLib();
+  const pdf = await P.PDFDocument.load(await blob.arrayBuffer(), { ignoreEncryption: true });
+  const font = await pdf.embedFont(P.StandardFonts.Helvetica), size = 7, w = font.widthOfTextAtSize(text, size);
+  pdf.getPages().forEach(pg => {
+    const b = pg.getCropBox ? pg.getCropBox() : Object.assign({ x: 0, y: 0 }, pg.getSize());
+    pg.drawText(text, { x: b.x + Math.max(6, (b.width - w) / 2), y: b.y + 8, size, font, color: P.rgb(0.45, 0.45, 0.45), opacity: 0.85 });
+  });
+  pdf.setSubject(text);
+  return new Blob([await pdf.save()], { type: 'application/pdf' });
+};
+// ไฟล์พร้อมส่งให้ผู้ใช้: ลิงก์ = { type:'link', url } · PDF = { type:'pdf', blob (ประทับชื่อแล้ว), name }
+// ประทับไม่สำเร็จ (PDF แปลก/โหลดไลบรารีไม่ได้) → ส่งไฟล์เดิม ไม่ให้นักเรียนที่จ่ายแล้วโหลดไม่ได้
+KPC.downloadSheetFile = async function (s, f, onProgress) {
+  const r = await KPC.sheetFile(s.id, f.id, onProgress);
+  if (!r) return null;
+  if (r.type === 'link') return r;
+  let blob = r.blob, stamped = false;
+  if (!KPC.ownsCourse(s)) { try { blob = await KPC.stampPdf(blob, KPC.stampText()); stamped = true; } catch (e) { console.warn('stamp', e); } }
+  return { type: 'pdf', blob, stamped, name: String(f.name || r.name || 'worksheet').replace(/[\\/:*?"<>|]+/g, ' ').trim().replace(/\.pdf$/i, '') + '.pdf' };
+};
+// ลิงก์ Google Drive แบบ /file/d/<id>/view → ใช้ได้ตามเดิม · ต้องเป็น https
+KPC.linkOk = u => /^https:\/\/[^\s]+$/.test(String(u || '').trim());
+
 /* ---------- ความคืบหน้า ---------- */
 // null = ยังไม่เคยเรียน · undefined = อ่านไม่สำเร็จ (ห้ามถือว่าว่าง ไม่งั้นบันทึกทับรายการที่เรียนแล้ว)
 KPC.getProgress = async function (cid) {
@@ -603,10 +713,57 @@ KPC.admin = {
     ls.docs.forEach(d => batch.delete(d.ref));
     (await col('courses').doc(cid).collection('announcements').get()).docs.forEach(d => batch.delete(d.ref));
     (await col('courses').doc(cid).collection('games').get()).docs.forEach(d => batch.delete(d.ref));
+    for (const f of (await col('courses').doc(cid).collection('files').get()).docs) await KPC.admin.dropFileParts(f.ref);
+    (await col('courses').doc(cid).collection('files').get()).docs.forEach(d => batch.delete(d.ref));
     batch.delete(col('courses').doc(cid).collection('meta').doc('pay'));
     batch.delete(col('courses').doc(cid));
     return batch.commit();
   },
+  // ---- ไฟล์ใบงาน ----
+  // ลบชิ้นของ PDF ทีละ 400 (ไม่ลบเอกสารไฟล์)
+  dropFileParts: async fref => {
+    const ps = (await fref.collection('parts').get()).docs;
+    for (let i = 0; i < ps.length; i += 400) { const b = db.batch(); ps.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+  },
+  // อัปโหลด PDF: แบ่ง base64 เป็นชิ้น เขียนทีละชิ้น (ไม่ผ่าน KPC.write เพราะชิ้นใหญ่ใช้เวลาเกิน 5 วินาทีได้บนเน็ตช้า)
+  // เขียนเอกสารไฟล์ + รายชื่อไฟล์ในใบงานเป็นขั้นสุดท้าย → อัปโหลดค้างกลางทางจะไม่มีไฟล์ครึ่งเดียวโผล่ให้นักเรียน
+  uploadPdf: async (c, file, name, onProgress) => {
+    if (!file || file.size > KPC.PDF_MAX) throw new Error('ไฟล์ใหญ่เกิน ' + KPC.fmtSize(KPC.PDF_MAX) + ' — ลดขนาด PDF ก่อน หรือใช้ลิงก์ Google Drive แทน');
+    const buf = new Uint8Array(await file.arrayBuffer());
+    if (String.fromCharCode(...buf.slice(0, 5)) !== '%PDF-') throw new Error('ไฟล์นี้ไม่ใช่ PDF');
+    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const b64 = btoa(bin), n = Math.ceil(b64.length / KPC.PART);
+    const fref = col('courses').doc(c.id).collection('files').doc();
+    for (let k = 0; k < n; k++) {
+      await fref.collection('parts').doc(String(k)).set({ data: b64.slice(k * KPC.PART, (k + 1) * KPC.PART) });
+      if (onProgress) onProgress((k + 1) / n);
+    }
+    const meta = { id: fref.id, name: String(name || file.name).slice(0, 120), type: 'pdf', size: file.size, parts: n };
+    await fref.set({ type: 'pdf', name: meta.name, size: file.size, parts: n, by: KPC.email(), createdAt: FS().serverTimestamp() });
+    await KPC.write(col('courses').doc(c.id).set({ files: (c.files || []).concat([meta]), updatedAt: FS().serverTimestamp() }, { merge: true }));
+    return meta;
+  },
+  addLink: async (c, name, url) => {
+    url = String(url || '').trim();
+    if (!KPC.linkOk(url)) throw new Error('ลิงก์ต้องขึ้นต้นด้วย https://');
+    const fref = col('courses').doc(c.id).collection('files').doc();
+    const meta = { id: fref.id, name: String(name || 'ลิงก์เอกสาร').slice(0, 120), type: 'link' };
+    const b = db.batch();
+    b.set(fref, { type: 'link', name: meta.name, url, by: KPC.email(), createdAt: FS().serverTimestamp() });
+    b.set(col('courses').doc(c.id), { files: (c.files || []).concat([meta]), updatedAt: FS().serverTimestamp() }, { merge: true });
+    await KPC.write(b.commit());
+    return meta;
+  },
+  // ลบไฟล์: เอาออกจากรายชื่อก่อน (นักเรียนไม่เห็นทันที) แล้วค่อยลบของจริง
+  dropFile: async (c, fid) => {
+    await KPC.write(col('courses').doc(c.id).set({ files: (c.files || []).filter(f => f.id !== fid), updatedAt: FS().serverTimestamp() }, { merge: true }));
+    const fref = col('courses').doc(c.id).collection('files').doc(fid);
+    await KPC.admin.dropFileParts(fref);
+    await fref.delete();
+  },
+  // เรียง/เปลี่ยนชื่อไฟล์ = เขียนรายชื่อใหม่ทั้งชุด
+  saveFileList: (c, files) => KPC.write(col('courses').doc(c.id).set({ files, updatedAt: FS().serverTimestamp() }, { merge: true })),
+
   savePayInfo: (cid, data) => col('courses').doc(cid).collection('meta').doc('pay').set(Object.assign({}, data, { updatedAt: FS().serverTimestamp() })),
   newLessonId: cid => col('courses').doc(cid).collection('lessons').doc().id,
   lessonRef: (cid, lid) => col('courses').doc(cid).collection('lessons').doc(lid),
@@ -645,11 +802,13 @@ KPC.admin = {
     return s.empty ? null : Object.assign({ id: s.docs[0].id }, s.docs[0].data());
   },
   // st = { uid|id, email, name } · c = เอกสารคอร์ส
-  grant: (st, c) => {
-    const uid = st.uid || st.id;
+  grant: async (st, c) => {
+    const uid = st.uid || st.id, ref = col('enrollments').doc(pid(uid, c.id));
     KPC.admin.dropRevoked(pid(uid, c.id));   // ให้สิทธิ์แล้ว ไม่อยู่ในรายชื่อที่ถอนอีกต่อไป
+    // ใบงานที่เคยได้พร้อมคอร์ส (by bundle) ค้างอยู่ → ลบก่อน เพราะเขียนทับ = update ซึ่ง rules ให้เฉพาะแอดมิน
+    try { const ex = await ref.get({ source: 'server' }); if (ex.exists && ex.data().by === 'bundle') await ref.delete(); } catch (e) { /* อ่านไม่ได้ = ไม่มี */ }
     // ช่องทางติดต่อย้ายจากคำขอมาเก็บกับสิทธิ์ (คำขอถูกลบหลังอนุมัติ)
-    return col('enrollments').doc(pid(uid, c.id)).set(Object.assign({ uid, email: st.email || '', name: st.name || '', courseId: c.id,
+    return ref.set(Object.assign({ uid, email: st.email || '', name: st.name || '', courseId: c.id,
       owner: c.owner || '', by: KPC.email(), createdAt: FS().serverTimestamp() }, st.contact ? { contact: st.contact } : {}));
   },
   // ถอนสิทธิ์: ชื่อยังอยู่ใน course_revoked พร้อมเหตุผล (สลิปและความคืบหน้าเก็บไว้)
@@ -738,6 +897,7 @@ KPC.admin = {
       put(await col('courses').doc(id).collection('meta').get());
       put(await col('courses').doc(id).collection('announcements').get());
       put(await col('courses').doc(id).collection('games').get());
+      put(await col('courses').doc(id).collection('files').get());   // ลิงก์/ข้อมูลไฟล์ใบงาน (ไม่รวมเนื้อ PDF — ไฟล์ใหญ่ เก็บต้นฉบับไว้ในเครื่อง)
     }
     return out;
   },
