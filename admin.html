@@ -652,7 +652,7 @@ function bundleField(c) {
   const owner = c.owner || KPC.email(), list = sheetsOnly().filter(x => x.owner === owner), on = c.sheets || [];
   const stale = on.filter(id => !list.some(x => x.id === id));
   return `<div class="field full" id="bundleRow"${c.price > 0 ? '' : ' hidden'}><label>ใบงานที่ได้พร้อมคอร์ส</label>
-    ${list.length ? list.map(x => `<label class="switchrow" style="margin-top:6px"><input type="checkbox" name="bundle" value="${esc(x.id)}"${on.includes(x.id) ? ' checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)"><span class="bd"><b>${esc(x.title)}</b><small>${x.price > 0 ? KPC.baht(x.price) : 'ฟรี'} · ${(x.files || []).length} ไฟล์${x.published ? '' : ' · ยังเป็นร่าง'}</small></span></label>`).join('') : '<span class="sub">ยังไม่มีใบงาน — สร้างที่เมนู “ใบงาน” ด้านซ้าย</span>'}
+    ${list.length ? list.map(x => `<label class="switchrow" style="margin-top:6px"><input type="checkbox" name="bundle" value="${esc(x.id)}"${on.includes(x.id) ? ' checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)"><span class="bd"><b>${esc(x.title)}</b><small>${x.price > 0 ? KPC.baht(x.price) : 'ฟรี'} · ${(x.files || []).length} ไฟล์${x.published ? '' : ' · ยังเป็นร่าง'}</small></span></label>`).join('') : `<span class="sub">ยังไม่มีใบงาน — <a class="link" href="#/new-sheet">＋ สร้างใบงาน</a> (หรือที่หัวข้อ “${isAdmin() ? 'ใบงานทั้งหมด' : 'ใบงานของฉัน'}” ด้านซ้าย)</span>`}
     ${stale.map(id => `<input type="hidden" name="bundle" value="${esc(id)}" data-checked="1">`).join('')}
     <span class="hint">นักเรียนที่ได้สิทธิ์เรียนคอร์สนี้ (จ่ายเงิน โค้ดเชิญ หรือครูให้) โหลดใบงานที่ติ๊กได้ทันที ไม่ต้องซื้อแยก · คอร์สฟรีไม่ปลดล็อกใบงาน · เอาออกภายหลัง คนที่ได้ไปแล้วยังโหลดได้</span></div>`;
 }
