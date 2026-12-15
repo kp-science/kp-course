@@ -819,3 +819,4 @@
 - หมายเหตุ: ลายน้ำเป็นตัวกันส่งต่อแบบเบา ๆ (คนตั้งใจลบได้) · ลิงก์ Drive ประทับไม่ได้ — ครูต้องตั้งสิทธิ์แชร์ใน Drive เอง · PDF ใหญ่สุด 8 MB
 - (ต่อ) commit + push แล้ว (53ec2b4) · ยังค้าง: ครู Publish firestore.rules + Deploy Apps Script ใหม่
 - (ต่อ) ครู Publish firestore.rules ชุดใบงานแล้ว · กำลัง Deploy Apps Script ใหม่
+- (ต่อ) ครู Deploy Apps Script ใหม่แล้ว (deployment เดิม · URL เดิม) → ระบบขายใบงานพร้อมใช้งานจริงครบ
