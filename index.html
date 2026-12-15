@@ -307,6 +307,12 @@
 :root{--ap-grad:linear-gradient(90deg,#ff5f6d,#ffb347 45%,#a66cff);--g-warm:linear-gradient(90deg,#a66cff,#ff5f6d 55%,#ffb347);--on-dark:#f5f5f7;--on-dark-2:#86868b}
 .topbar.dark{background:rgba(22,22,23,.72);box-shadow:none;border-bottom-color:transparent;color:var(--on-dark)}
 .hub-back{display:inline-flex;align-items:center;gap:5px;flex:none;padding:6px 8px;margin-left:-12px;border-radius:8px;color:var(--text2);font-size:14px;text-decoration:none;transition:color .2s}.hub-back:hover{color:var(--text)}.topbar.dark .hub-back{color:#d2d2d7}.topbar.dark .hub-back:hover{color:#fff}@media (max-width:760px){.hub-back{margin-left:-4px}.hub-back span{display:none}}
+.nav a{white-space:nowrap}
+.who-txt b,.who-txt small{white-space:nowrap}
+@media (max-width:1180px){.topbar .logo-sub{display:none}}
+@media (max-width:1060px){.hub-back span{display:none}.hub-back{margin-left:-8px}.topbar .who-txt{display:none}}
+@media (max-width:900px){.nav a[href*="physics-simulations"]{display:none}}
+@media (max-width:800px){.nav a{padding:6px 7px}}
 .topbar.dark .nav a{color:#d2d2d7}.topbar.dark .nav a.on,.topbar.dark .nav a:hover{color:#fff}
 .topbar.dark .logo-mark{background:#f5f5f7;color:#000}.topbar.dark .logo-sub{color:var(--on-dark-2)}
 .topbar.dark .btn.ghost{color:#2997ff}
@@ -1430,7 +1436,9 @@ const sheetCrumb = c => `<div class="crumb"><a href="#/">หน้าแรก</
 function renderSheets() {
   document.title = 'ใบงาน · เอกสาร · KP Science';
   setNav('sheets', true);
-  const L = S.sheets || [];
+  const L = S.sheets || [], staff = KPC.isStaff();
+  const create = '<a class="btn solid" href="admin.html#/new-sheet">＋ สร้างใบงานในห้องครู</a>';
+  const manage = '<a class="btn sm" href="admin.html#/new-sheet" style="margin-left:auto;margin-right:10px">＋ ใบงานใหม่</a>';
   $('app').innerHTML = `
   <header class="cine-hero short cine-dark all-hero">
     <div class="orb a"></div><div class="orb b"></div>${waveBand()}
@@ -1440,7 +1448,8 @@ function renderSheets() {
       <p class="deck intro" style="--d:.4s">ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด${L.length ? ' · ' + L.length + ' ชุด' : ''}</p>
     </div>
   </header>
-  <section class="kc-sec cine-dark">${L.length ? `<div class="kc-h row"><p>${L.length} ชุด</p>${viewToggle()}</div>` + grid(L) : `<div class="empty">${esc(S.listErr || 'ยังไม่มีใบงานที่เปิดขาย')}</div>`}</section>`;
+  <section class="kc-sec cine-dark">${L.length ? `<div class="kc-h row"><p>${L.length} ชุด</p>${staff ? manage : ''}${viewToggle()}</div>` + grid(L)
+    : `<div class="empty">${esc(S.listErr || 'ยังไม่มีใบงานที่เปิดขาย')}${staff && !S.listErr ? `<p class="sub" style="margin:10px 0 16px">สร้างใบงาน อัปโหลดไฟล์ ตั้งราคา แล้วกดเผยแพร่ในห้องครู ใบงานจะขึ้นที่หน้านี้</p>${create}` : ''}</div>`}</section>`;
   KPC.motion($('app'), '.kc');
   waveIn();
 }
