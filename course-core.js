@@ -415,7 +415,7 @@ KPC.listLessons = async function (cid) {
    ใบงาน = courses/{sid} ที่ kind 'sheet' (ใช้ราคา/คำขอ/สลิป/โค้ดเชิญ/enrollments ชุดเดียวกับคอร์ส)
    courses.files = [{ id, name, type: 'pdf'|'link', size, parts }] รายชื่อไฟล์ (ทุกคนเห็น ไม่มีลิงก์)
    courses/{sid}/files/{fid} = ของลับ: { type, name, url } หรือ { type:'pdf', name, size, parts } + /parts/{n} { data: base64 }
-   courses.sheets = รหัสใบงานที่ได้พร้อมคอร์ส (คอร์สมีราคา + เจ้าของเดียวกัน) */
+   courses.sheets = รหัสใบงานที่แถมกับคอร์ส (คอร์สมีราคา + เจ้าของเดียวกัน) · courses.sheetLinks = ใบงานที่ขายแยกในคอร์ส (แสดงอย่างเดียว ไม่ให้สิทธิ์) */
 KPC.isSheet = c => !!c && c.kind === 'sheet';
 KPC.PDF_MAX = 8 * 1024 * 1024;   // ไฟล์ละไม่เกิน 8 MB (เก็บใน Firestore เพราะแผนฟรีไม่มี Storage)
 KPC.PART = 750000;               // ตัวอักษร base64 ต่อชิ้น (rules รับ ≤ 800,000 · เอกสารละไม่เกิน 1 MiB)

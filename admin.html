@@ -106,6 +106,7 @@ td small{color:var(--muted)}
 .switchrow{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:var(--surface2);cursor:pointer}
 .switchrow input{accent-color:var(--accent)!important}
 .switchrow .bd{flex:1}
+.sheetrow{flex-wrap:wrap}.sheetrow select{width:auto;min-width:170px;flex:none}
 .switchrow small{display:block;color:var(--muted);font-size:13.5px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row .sp{flex:1}
@@ -219,7 +220,7 @@ body.lesson-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="course-core.js?v=27"></script>
+<script src="course-core.js?v=28"></script>
 <script>
 (function () {
 const { esc, renderBody, typeset } = KPC;
@@ -648,13 +649,22 @@ function courseForm(c, isNew) {
   </div>`;
 }
 // ใบงานที่ได้พร้อมคอร์ส: เลือกได้เฉพาะใบงานของเจ้าของคอร์สเดียวกัน (rules ตรวจ) · แสดงเมื่อคอร์สมีราคา
+// ใบงานของคอร์ส: ครูเลือกทีละใบ — ไม่ใช้ / ขายแยก (ตามราคาใบงาน · courses.sheetLinks) / แถมกับคอร์ส (courses.sheets · เฉพาะคอร์สมีราคา)
 function bundleField(c) {
-  const owner = c.owner || KPC.email(), list = sheetsOnly().filter(x => x.owner === owner), on = c.sheets || [];
-  const stale = on.filter(id => !list.some(x => x.id === id));
-  return `<div class="field full" id="bundleRow"${c.price > 0 ? '' : ' hidden'}><label>ใบงานที่ได้พร้อมคอร์ส</label>
-    ${list.length ? list.map(x => `<label class="switchrow" style="margin-top:6px"><input type="checkbox" name="bundle" value="${esc(x.id)}"${on.includes(x.id) ? ' checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)"><span class="bd"><b>${esc(x.title)}</b><small>${x.price > 0 ? KPC.baht(x.price) : 'ฟรี'} · ${(x.files || []).length} ไฟล์${x.published ? '' : ' · ยังเป็นร่าง'}</small></span></label>`).join('') : `<span class="sub">ยังไม่มีใบงาน — <a class="link" href="#/new-sheet">＋ สร้างใบงาน</a> (หรือที่หัวข้อ “${isAdmin() ? 'ใบงานทั้งหมด' : 'ใบงานของฉัน'}” ด้านซ้าย)</span>`}
-    ${stale.map(id => `<input type="hidden" name="bundle" value="${esc(id)}" data-checked="1">`).join('')}
-    <span class="hint">นักเรียนที่ได้สิทธิ์เรียนคอร์สนี้ (จ่ายเงิน โค้ดเชิญ หรือครูให้) โหลดใบงานที่ติ๊กได้ทันที ไม่ต้องซื้อแยก · คอร์สฟรีไม่ปลดล็อกใบงาน · เอาออกภายหลัง คนที่ได้ไปแล้วยังโหลดได้</span></div>`;
+  const owner = c.owner || KPC.email(), list = sheetsOnly().filter(x => x.owner === owner);
+  const inc = c.sheets || [], sep = c.sheetLinks || [], paid = c.price > 0;
+  const stale = inc.concat(sep).filter(id => !list.some(x => x.id === id));
+  const mode = id => inc.includes(id) ? (paid ? 'include' : 'sell') : sep.includes(id) ? 'sell' : '';
+  const row = x => `<div class="switchrow sheetrow" style="margin-top:6px;cursor:default"><span class="bd"><b>${esc(x.title)}</b><small>${x.price > 0 ? KPC.baht(x.price) : 'ฟรี'} · ${(x.files || []).length} ไฟล์${x.published ? '' : ' · ยังเป็นร่าง'}</small></span>
+    <select name="sheetmode" data-id="${esc(x.id)}" aria-label="ใบงาน ${esc(x.title)} ในคอร์สนี้">
+      <option value=""${mode(x.id) ? '' : ' selected'}>ไม่ใช้ในคอร์สนี้</option>
+      <option value="sell"${mode(x.id) === 'sell' ? ' selected' : ''}>ขายแยก (${x.price > 0 ? KPC.baht(x.price) : 'ฟรี'})</option>
+      <option value="include"${mode(x.id) === 'include' ? ' selected' : ''}${paid ? '' : ' disabled'}>แถมกับคอร์ส</option>
+    </select></div>`;
+  return `<div class="field full" id="bundleRow"><label>ใบงานของคอร์สนี้</label>
+    ${list.length ? list.map(row).join('') : `<span class="sub">ยังไม่มีใบงาน — <a class="link" href="#/new-sheet">＋ สร้างใบงาน</a> (หรือที่หัวข้อ “${isAdmin() ? 'ใบงานทั้งหมด' : 'ใบงานของฉัน'}” ด้านซ้าย)</span>`}
+    ${stale.map(id => `<input type="hidden" name="sheetmode" data-id="${esc(id)}" value="${inc.includes(id) ? 'include' : 'sell'}">`).join('')}
+    <span class="hint">ใบงานที่เลือกจะขึ้นในกล่อง “เอกสารประกอบ” ของคอร์ส · <b>ขายแยก</b> = นักเรียนซื้อหรือรับตามราคาของใบงานเอง (ใบงานฟรีก็รับฟรี) ไม่เกี่ยวกับราคาคอร์ส · <b>แถมกับคอร์ส</b> = คนที่ได้สิทธิ์เรียนคอร์สนี้ (จ่ายเงิน โค้ดเชิญ หรือครูให้) โหลดได้เลย ไม่ต้องซื้อแยก ใช้ได้เฉพาะคอร์สที่มีราคา · เปลี่ยนภายหลัง คนที่ได้ใบงานไปแล้วยังโหลดได้</span></div>`;
 }
 function readCourseForm() {
   const f = $('cform'), v = n => f.querySelector(`[name="${n}"]`);
@@ -664,7 +674,10 @@ function readCourseForm() {
   if (v('kind')) { o.kind = 'sheet'; o.pages = Math.max(0, Math.round(Number(v('pages').value) || 0)); o.openEnroll = !o.price; }
   else {
     o.openEnroll = !o.price && v('openEnroll').checked;
-    o.sheets = [...f.querySelectorAll('[name=bundle]')].filter(x => x.checked || x.dataset.checked).map(x => x.value);
+    const pick = m => [...f.querySelectorAll('[name=sheetmode]')].filter(x => x.value === m).map(x => x.dataset.id);
+    // คอร์สฟรีแถมไม่ได้ (rules ไม่ให้รับ) → นับเป็นขายแยก
+    o.sheets = o.price > 0 ? pick('include') : [];
+    o.sheetLinks = pick('sell').concat(o.price > 0 ? [] : pick('include'));
   }
   if (v('owner')) o.owner = v('owner').value;
   return o;
@@ -679,7 +692,11 @@ function payPreview() {
   $('payFields').hidden = !(price > 0);
   const sh = !!f.querySelector('[name=kind]');
   $('openRow').hidden = price > 0 || sh;
-  if ($('bundleRow')) $('bundleRow').hidden = !(price > 0);
+  // คอร์สฟรี: ตัวเลือก “แถมกับคอร์ส” ใช้ไม่ได้ ที่เลือกไว้เปลี่ยนเป็นขายแยก
+  f.querySelectorAll('select[name=sheetmode]').forEach(sel => {
+    const o = sel.querySelector('option[value=include]'); o.disabled = !(price > 0);
+    if (!(price > 0) && sel.value === 'include') sel.value = 'sell';
+  });
   if ($('freeNote')) $('freeNote').hidden = price > 0;
   const payload = KPC.promptpay(p.promptpay, price);
   if (!payload || !window.qrcode) { box.innerHTML = `<div class="qh">ตัวอย่าง QR</div><span>${p.promptpay ? 'เลขพร้อมเพย์ไม่ถูกรูปแบบ' : 'ใส่เลขพร้อมเพย์'}</span>`; return; }
@@ -888,7 +905,8 @@ document.addEventListener('keydown', e => {
 /* ---------- ไฟล์ของใบงาน ---------- */
 function drawFiles() {
   const c = S.cur, F = c.files || [];
-  const via = coursesOnly().filter(x => (x.sheets || []).includes(c.id));
+  const via = coursesOnly().filter(x => (x.sheets || []).includes(c.id) || (x.sheetLinks || []).includes(c.id));
+  const how = x => (x.sheets || []).includes(c.id) && x.price > 0 ? 'แถม' : 'ขายแยก';
   $('pane').innerHTML = `<div class="stack">
     <div class="card"><div class="card-h"><h2>ไฟล์ในใบงาน</h2><span class="pill">${F.length} ไฟล์</span></div>
       ${F.length ? F.map((f, i) => `<div class="lrow"><span class="t"><b>${f.type === 'pdf' ? '📄' : '🔗'} ${esc(f.name)}</b><small><span>${f.type === 'pdf' ? 'PDF · ' + KPC.fmtSize(f.size) : 'ลิงก์'}</span></small></span>
@@ -909,7 +927,7 @@ function drawFiles() {
         <div class="row" style="margin-top:12px"><button class="btn solid" type="button" data-act="link-add">เพิ่มลิงก์</button></div>
         <p class="sub" style="margin-top:10px">ลิงก์ซ่อนไว้ให้เห็นเฉพาะคนที่ได้สิทธิ์ แต่คนที่ได้ลิงก์ส่งต่อได้ · ใน Drive ตั้งแชร์เป็น “ทุกคนที่มีลิงก์ ดูได้” · เหมาะกับไฟล์ใหญ่</p></div>
     </div>
-    <div class="note">${via.length ? 'ได้พร้อมคอร์ส: ' + via.map(x => `<a class="link" href="#/c/${encodeURIComponent(x.id)}/info">${esc(x.title)}</a>${x.price > 0 ? '' : ' (คอร์สฟรี — ไม่ปลดล็อก)'}`).join(' · ') : 'ยังไม่ได้แถมกับคอร์สไหน — ติ๊กได้ที่แท็บข้อมูลคอร์สของคอร์สที่มีราคา'}</div></div>`;
+    <div class="note">${via.length ? 'ใช้ในคอร์ส: ' + via.map(x => `<a class="link" href="#/c/${encodeURIComponent(x.id)}/info">${esc(x.title)}</a> (${how(x)})`).join(' · ') : 'ยังไม่ได้ใช้ในคอร์สไหน — เลือกได้ที่แท็บข้อมูลคอร์ส หัวข้อ “ใบงานของคอร์สนี้”'}</div></div>`;
 }
 async function fileAction(el, d) {
   const c = S.cur, F = (c.files || []).slice();

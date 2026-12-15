@@ -762,7 +762,7 @@ footer a{color:var(--link);text-decoration:none}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="course-core.js?v=27"></script>
+<script src="course-core.js?v=28"></script>
 <script>
 (function () {
 const { esc, safeUrl, embedSrc, renderBody, typeset, splitSims, ICON } = KPC;
@@ -1332,9 +1332,11 @@ function tocHtml(c, i) {
 
 // เอกสารประกอบของคอร์ส (ใบงานที่ครูติ๊กแถม) — คอร์สมีราคา: มีสิทธิ์เรียน = ได้ใบงาน · คอร์สฟรี: ซื้อแยก
 function courseDocs(c) {
-  const list = (c.sheets || []).map(id => (S.sheets || []).find(x => x.id === id)).filter(x => x && x.owner === c.owner);
+  const ids = [...new Set((c.sheets || []).concat(c.sheetLinks || []))];
+  const list = ids.map(id => (S.sheets || []).find(x => x.id === id)).filter(x => x && x.owner === c.owner);
   if (!list.length) return '';
-  const note = x => KPC.canSheet(x) ? 'ดาวน์โหลดได้' : c.price > 0 ? 'ได้เมื่อมีสิทธิ์เรียนคอร์สนี้' : x.price > 0 ? KPC.baht(x.price) : 'ฟรี';
+  const inc = x => c.price > 0 && (c.sheets || []).includes(x.id);   // แถมกับคอร์ส · อื่น ๆ = ขายแยกตามราคาใบงาน
+  const note = x => KPC.canSheet(x) ? 'ดาวน์โหลดได้' : inc(x) ? 'ได้เมื่อมีสิทธิ์เรียนคอร์สนี้' : x.price > 0 ? 'ซื้อแยก ' + KPC.baht(x.price) : 'รับฟรี';
   return `<div class="toc-docs"><b>เอกสารประกอบ</b>${list.map(x => `<a href="${courseUrl(x)}"><span class="i">${DOC_ICON}</span><span class="t">${esc(x.title)}<small>${note(x)}</small></span></a>`).join('')}</div>`;
 }
 const isOpenCourse = c => !!c.openEnroll && !(c.price > 0);
@@ -1403,6 +1405,7 @@ async function renderSheet(sid) {
   CUR = { c, i: 0 };
   const has = KPC.canSheet(c), own = KPC.ownsCourse(c), F = c.files || [], en = KPC.enrollDocs.find(d => d.courseId === c.id);
   const via = (S.courses || []).filter(x => (x.sheets || []).includes(c.id) && x.price > 0 && x.owner === c.owner);
+  const uses = (S.courses || []).filter(x => (x.sheetLinks || []).includes(c.id) && !via.includes(x) && x.owner === c.owner);
   const fileRow = f => `<div class="res"><span class="ri">${f.type === 'pdf' ? DOC_ICON : LINK_ICON}</span><span><b>${esc(f.name)}</b><small>${f.type === 'pdf' ? 'PDF · ' + KPC.fmtSize(f.size) : 'ลิงก์เอกสาร · เปิดในแท็บใหม่'}</small></span><span class="sp"></span>
     ${has ? `<button class="btn sm solid" type="button" data-sdl="${esc(f.id)}">${f.type === 'pdf' ? 'ดาวน์โหลด' : 'เปิดลิงก์'}</button>` : '<span class="lk" aria-label="ล็อก">🔒</span>'}</div>`;
   const side = own ? `<a class="btn sm" href="admin.html#/c/${encodeURIComponent(c.id)}/files">แก้ใบงานนี้</a>`
@@ -1417,6 +1420,7 @@ async function renderSheet(sid) {
         <div class="meta">${['ใบงาน', c.subject, c.level, F.length && F.length + ' ไฟล์', c.pages && c.pages + ' หน้า', c.author && 'โดย ' + c.author].filter(Boolean).map(x => `<span class="pill">${esc(x)}</span>`).join('')}</div>
         ${c.summary ? `<p class="sheet-sum">${esc(c.summary)}</p>` : ''}
         ${!has && via.length ? `<p class="sub">ได้ใบงานนี้ฟรีเมื่อเรียนคอร์ส ${via.map(x => `<a class="link" href="${courseUrl(x)}">${esc(x.title)}</a>`).join(' · ')}</p>` : ''}
+        ${uses.length ? `<p class="sub">ใช้ประกอบคอร์ส ${uses.map(x => `<a class="link" href="${courseUrl(x)}">${esc(x.title)}</a>`).join(' · ')}</p>` : ''}
         ${en && en.by === 'bundle' ? `<p class="sub">ได้มาพร้อมคอร์ส ${esc(((S.courses || []).find(x => x.id === en.via) || {}).title || en.via)}</p>` : ''}
       </div>
     </div>
