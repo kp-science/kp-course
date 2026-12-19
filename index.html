@@ -576,7 +576,7 @@ body.lesson-dark main,body.lesson-dark footer{position:relative;z-index:1}
 .cat-g>h4::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--kc)}
 .cat-g>h4 small{color:var(--on-dark-2);font-size:15px;font-weight:500}
 .cat-g>.kc-grid+h4{margin-top:32px}
-@media (max-width:640px){.cat-lv{display:flex;width:100%;flex-wrap:nowrap;border-radius:980px}.cat-lv button{flex:1 1 auto;padding:0 8px}}
+@media (max-width:640px){.cat-lv{display:flex;width:100%;flex-wrap:nowrap;border-radius:980px}.cat-lv button{flex:1 1 auto;padding:0 5px;font-size:14px}.cat-lv button small{margin-left:4px;font-size:12px}}
 /* แบบลิสต์: ใช้ markup เดียวกับการ์ด */
 .kc-grid.list{grid-template-columns:minmax(0,1fr);gap:10px}
 .list .kc{flex-direction:row;border-radius:20px}
@@ -781,7 +781,7 @@ footer a{color:var(--link);text-decoration:none}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="course-core.js?v=28"></script>
+<script src="course-core.js?v=29"></script>
 <script>
 (function () {
 const { esc, safeUrl, embedSrc, renderBody, typeset, splitSims, ICON } = KPC;
@@ -965,17 +965,19 @@ const emptyList = () => `<div class="empty">${esc(S.listErr || 'ยังไม�
 // หัวข้อ + ปุ่มสลับรูปแบบ + กริด (ไม่มีคอร์สก็ไม่แสดง)
 const kcSection = (eyebrow, title, list, sub) => list.length ? `<section class="kc-sec cine-dark"><div class="kc-h row"><div>${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}<h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${viewToggle()}</div>${grid(list)}</section>` : '';
 /* ---------- จัดกลุ่มคอร์สตามระดับชั้น + วิชา (จาก level / subject ที่ครูกรอก) · หนึ่งหน้ามีได้ชุดเดียว ---------- */
-const LV_ORDER = ['ม.ต้น', 'ม.ปลาย', 'มหาวิทยาลัย', 'ทุกระดับ'];
+const EXAM = 'เตรียมสอบ', LV_ORDER = ['ม.ต้น', 'ม.ปลาย', EXAM, 'มหาวิทยาลัย', 'ทุกระดับ'];
 const SJ_ORDER = ['วิทยาศาสตร์', 'ฟิสิกส์', 'เคมี', 'ชีววิทยา', 'ดาราศาสตร์'];
 const lvOf = c => { const l = String(c.level || ''); return /ม\.\s*([1-3]|ต้น)/.test(l) ? 'ม.ต้น' : /ม\.\s*([4-6]|ปลาย)/.test(l) ? 'ม.ปลาย' : /มหาวิทยาลัย/.test(l) ? 'มหาวิทยาลัย' : 'ทุกระดับ'; };
 const sjOf = c => !c.subject || c.subject === 'วิทยาศาสตร์ทั่วไป' ? 'วิทยาศาสตร์' : c.subject;
 const CAT = { lv: '', sj: '', list: [] };   // '' = ทั้งหมด · จำไว้ระหว่างเปลี่ยนหน้า
-const inLv = (c, lv) => !lv || lvOf(c) === lv || lvOf(c) === 'ทุกระดับ';   // คอร์สทุกระดับขึ้นในทุกชั้น
+// หัวข้อที่การ์ดไปอยู่: คอร์สเตรียมสอบแยกหัวข้อของตัวเอง แต่กดกรอง ม.ต้น/ม.ปลาย แล้วยังเจอ
+const grpOf = c => KPC.isExam(c) ? EXAM : lvOf(c);
+const inLv = (c, lv) => !lv || (lv === EXAM ? KPC.isExam(c) : lvOf(c) === lv || lvOf(c) === 'ทุกระดับ');   // คอร์สทุกระดับขึ้นในทุกชั้น
 const inSj = (c, sj) => !sj || sjOf(c) === sj;
 function catBody() {
   const L = CAT.list, subjects = [...new Set(SJ_ORDER.concat(L.map(sjOf)))];
   // ม.ต้น/ม.ปลาย และ ฟิสิกส์/เคมี แสดงเสมอ · ชั้นและวิชาอื่นแสดงเมื่อมีคอร์ส
-  const lvs = LV_ORDER.filter(v => v === 'ม.ต้น' || v === 'ม.ปลาย' || (v === 'มหาวิทยาลัย' && L.some(c => lvOf(c) === v)));
+  const lvs = LV_ORDER.filter(v => v === 'ม.ต้น' || v === 'ม.ปลาย' || v === EXAM || (v === 'มหาวิทยาลัย' && L.some(c => lvOf(c) === v)));
   const sjs = subjects.filter(v => v === 'ฟิสิกส์' || v === 'เคมี' || L.some(c => sjOf(c) === v));
   if (!lvs.includes(CAT.lv)) CAT.lv = '';
   if (!sjs.includes(CAT.sj)) CAT.sj = '';
@@ -983,7 +985,7 @@ function catBody() {
   const nLv = v => L.filter(c => inLv(c, v) && inSj(c, CAT.sj)).length, nSj = v => L.filter(c => inLv(c, CAT.lv) && inSj(c, v)).length;
   const show = L.filter(c => inLv(c, CAT.lv) && inSj(c, CAT.sj));
   const groups = LV_ORDER.map(lv => {
-    const G = show.filter(c => lvOf(c) === lv);
+    const G = show.filter(c => grpOf(c) === lv);
     return G.length ? `<div class="cat-g"><h3>${lv}</h3>${subjects.map(sj => {
       const S2 = G.filter(c => sjOf(c) === sj);
       return S2.length ? `<h4 style="--kc:${palOf(S2[0])[1]}">${esc(sj)}<small>${S2.length} คอร์ส</small></h4>${grid(S2)}` : '';

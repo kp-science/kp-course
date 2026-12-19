@@ -220,7 +220,7 @@ body.lesson-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="course-core.js?v=28"></script>
+<script src="course-core.js?v=29"></script>
 <script>
 (function () {
 const { esc, renderBody, typeset } = KPC;
@@ -628,6 +628,7 @@ function courseForm(c, isNew) {
     <div class="field"><label>ผู้สอน (แสดงบนการ์ด)</label><input type="text" name="author" value="${esc(c.author != null ? c.author : KPC.displayName())}"></div>
     <div class="field"><label>สาขา</label><select name="subject">${opt(SUBJECTS, c.subject || 'ฟิสิกส์')}</select></div>
     <div class="field"><label>ระดับชั้น</label><select name="level">${opt(LEVELS, c.level || 'ม.4')}</select></div>
+    ${sh ? '' : `<label class="switchrow full"><input type="checkbox" name="exam" class="chk"${KPC.isExam(c) ? ' checked' : ''} style="width:20px;height:20px;accent-color:var(--accent)"><span class="bd"><b>คอร์สเตรียมสอบ</b><small>ขึ้นในหัวข้อ “เตรียมสอบ” ของหน้ารวมคอร์ส เช่น IJSO ติวก่อนสอบกลางภาค สอบเข้า</small></span></label>`}
     <div class="field full"><label>คำโปรย (บรรทัดเดียว แสดงบนการ์ด)</label><input type="text" name="summary" value="${esc(c.summary || '')}"></div>
     <div class="field"><label>ภาพปก (ลิงก์ ถ้ามี)</label><input type="url" name="cover" value="${esc(c.cover || '')}" placeholder="วางลิงก์แชร์ Google Drive หรือลิงก์รูป"><span class="hint">Google Drive: แชร์ไฟล์เป็น “ทุกคนที่มีลิงก์” · ขนาดแนะนำ 1600×850 (แนวนอน)</span><div id="coverPrev"></div></div>
     <div class="field"><label>ลำดับการแสดง (น้อยขึ้นก่อน)</label><input type="number" name="order" value="${esc(c.order || 0)}"></div>
@@ -673,6 +674,7 @@ function readCourseForm() {
     price: Math.max(0, Math.round(Number(v('price').value) || 0)) };
   if (v('kind')) { o.kind = 'sheet'; o.pages = Math.max(0, Math.round(Number(v('pages').value) || 0)); o.openEnroll = !o.price; }
   else {
+    o.exam = v('exam').checked;
     o.openEnroll = !o.price && v('openEnroll').checked;
     const pick = m => [...f.querySelectorAll('[name=sheetmode]')].filter(x => x.value === m).map(x => x.dataset.id);
     // คอร์สฟรีแถมไม่ได้ (rules ไม่ให้รับ) → นับเป็นขายแยก

@@ -417,6 +417,8 @@ KPC.listLessons = async function (cid) {
    courses/{sid}/files/{fid} = ของลับ: { type, name, url } หรือ { type:'pdf', name, size, parts } + /parts/{n} { data: base64 }
    courses.sheets = รหัสใบงานที่แถมกับคอร์ส (คอร์สมีราคา + เจ้าของเดียวกัน) · courses.sheetLinks = ใบงานที่ขายแยกในคอร์ส (แสดงอย่างเดียว ไม่ให้สิทธิ์) */
 KPC.isSheet = c => !!c && c.kind === 'sheet';
+// คอร์สเตรียมสอบ: ครูติ๊กในฟอร์มคอร์ส (courses.exam) · คอร์สที่ยังไม่เคยบันทึกค่านี้ดูจากชื่อ
+KPC.isExam = c => !!c && !KPC.isSheet(c) && (typeof c.exam === 'boolean' ? c.exam : /IJSO|สอวน|โอลิมปิก|ก่อนสอบ|เตรียมสอบ|สอบเข้า|ข้อสอบ|A-?Level|TCAS|TGAT|TPAT/i.test(c.title || ''));
 KPC.PDF_MAX = 8 * 1024 * 1024;   // ไฟล์ละไม่เกิน 8 MB (เก็บใน Firestore เพราะแผนฟรีไม่มี Storage)
 KPC.PART = 750000;               // ตัวอักษร base64 ต่อชิ้น (rules รับ ≤ 800,000 · เอกสารละไม่เกิน 1 MiB)
 KPC.fmtSize = b => !b ? '' : b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1) + ' MB';
