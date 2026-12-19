@@ -558,6 +558,25 @@ body.lesson-dark main,body.lesson-dark footer{position:relative;z-index:1}
 .kc-price small{font:400 13.5px var(--body);color:var(--on-dark-2)}
 .kc-cta{font:500 14px/1 var(--body);color:#fff;background:#0071e3;padding:9px 16px;border-radius:980px;white-space:nowrap;transition:background .25s}
 .kc:hover .kc-cta{background:#0077ed}
+/* จัดกลุ่มคอร์ส: ระดับชั้น (แคปซูล) + วิชา (ป้าย) แล้วแยกหัวข้อย่อย */
+.cat-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1120px;margin:0 auto clamp(24px,3vw,36px)}
+.cat-lv{display:inline-flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:24px;background:#1d1d1f}
+.cat-sj{display:flex;flex-wrap:wrap;gap:8px}
+.cat-bar button{min-height:40px;padding:0 16px;border:0;border-radius:980px;background:none;color:var(--on-dark-2);font:600 15px/1.4 var(--head);white-space:nowrap;cursor:pointer;transition:background .25s,color .25s}
+.cat-bar button small{margin-left:6px;font-size:13px;font-weight:500;opacity:.75}
+.cat-bar button:hover{color:var(--on-dark)}
+.cat-bar button:focus-visible{outline:2px solid #2997ff;outline-offset:2px}
+.cat-lv button[aria-pressed="true"]{background:#3a3a3c;color:#fff}
+.cat-sj button{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.cat-sj button[aria-pressed="true"]{background:#f5f5f7;color:#1d1d1f;box-shadow:none}
+.cat-g{max-width:1120px;margin:0 auto}
+.cat-g+.cat-g{margin-top:clamp(44px,6vw,72px)}
+.cat-g>h3{font:700 clamp(24px,3vw,34px)/1.35 var(--head)}
+.cat-g>h4{display:flex;align-items:center;gap:10px;margin:18px 0 14px;font:600 clamp(17px,1.7vw,20px)/1.4 var(--head)}
+.cat-g>h4::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--kc)}
+.cat-g>h4 small{color:var(--on-dark-2);font-size:15px;font-weight:500}
+.cat-g>.kc-grid+h4{margin-top:32px}
+@media (max-width:640px){.cat-lv{display:flex;width:100%;flex-wrap:nowrap;border-radius:980px}.cat-lv button{flex:1 1 auto;padding:0 8px}}
 /* แบบลิสต์: ใช้ markup เดียวกับการ์ด */
 .kc-grid.list{grid-template-columns:minmax(0,1fr);gap:10px}
 .list .kc{flex-direction:row;border-radius:20px}
@@ -945,6 +964,48 @@ const grid = list => `<div class="kc-grid${VIEW === 'list' ? ' list' : ''}">${li
 const emptyList = () => `<div class="empty">${esc(S.listErr || 'ยังไม่มีคอร์สที่เปิดสอน')}${S.listErr ? '<div style="margin-top:14px"><button class="btn sm" type="button" data-reload>ลองใหม่</button></div>' : ''}</div>`;
 // หัวข้อ + ปุ่มสลับรูปแบบ + กริด (ไม่มีคอร์สก็ไม่แสดง)
 const kcSection = (eyebrow, title, list, sub) => list.length ? `<section class="kc-sec cine-dark"><div class="kc-h row"><div>${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}<h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${viewToggle()}</div>${grid(list)}</section>` : '';
+/* ---------- จัดกลุ่มคอร์สตามระดับชั้น + วิชา (จาก level / subject ที่ครูกรอก) · หนึ่งหน้ามีได้ชุดเดียว ---------- */
+const LV_ORDER = ['ม.ต้น', 'ม.ปลาย', 'มหาวิทยาลัย', 'ทุกระดับ'];
+const SJ_ORDER = ['วิทยาศาสตร์', 'ฟิสิกส์', 'เคมี', 'ชีววิทยา', 'ดาราศาสตร์'];
+const lvOf = c => { const l = String(c.level || ''); return /ม\.\s*([1-3]|ต้น)/.test(l) ? 'ม.ต้น' : /ม\.\s*([4-6]|ปลาย)/.test(l) ? 'ม.ปลาย' : /มหาวิทยาลัย/.test(l) ? 'มหาวิทยาลัย' : 'ทุกระดับ'; };
+const sjOf = c => !c.subject || c.subject === 'วิทยาศาสตร์ทั่วไป' ? 'วิทยาศาสตร์' : c.subject;
+const CAT = { lv: '', sj: '', list: [] };   // '' = ทั้งหมด · จำไว้ระหว่างเปลี่ยนหน้า
+const inLv = (c, lv) => !lv || lvOf(c) === lv || lvOf(c) === 'ทุกระดับ';   // คอร์สทุกระดับขึ้นในทุกชั้น
+const inSj = (c, sj) => !sj || sjOf(c) === sj;
+function catBody() {
+  const L = CAT.list, subjects = [...new Set(SJ_ORDER.concat(L.map(sjOf)))];
+  // ม.ต้น/ม.ปลาย และ ฟิสิกส์/เคมี แสดงเสมอ · ชั้นและวิชาอื่นแสดงเมื่อมีคอร์ส
+  const lvs = LV_ORDER.filter(v => v === 'ม.ต้น' || v === 'ม.ปลาย' || (v === 'มหาวิทยาลัย' && L.some(c => lvOf(c) === v)));
+  const sjs = subjects.filter(v => v === 'ฟิสิกส์' || v === 'เคมี' || L.some(c => sjOf(c) === v));
+  if (!lvs.includes(CAT.lv)) CAT.lv = '';
+  if (!sjs.includes(CAT.sj)) CAT.sj = '';
+  const btn = (k, v, label, n) => `<button type="button" data-cat="${k}" data-v="${esc(v)}" aria-pressed="${CAT[k] === v}">${esc(label)}<small>${n}</small></button>`;
+  const nLv = v => L.filter(c => inLv(c, v) && inSj(c, CAT.sj)).length, nSj = v => L.filter(c => inLv(c, CAT.lv) && inSj(c, v)).length;
+  const show = L.filter(c => inLv(c, CAT.lv) && inSj(c, CAT.sj));
+  const groups = LV_ORDER.map(lv => {
+    const G = show.filter(c => lvOf(c) === lv);
+    return G.length ? `<div class="cat-g"><h3>${lv}</h3>${subjects.map(sj => {
+      const S2 = G.filter(c => sjOf(c) === sj);
+      return S2.length ? `<h4 style="--kc:${palOf(S2[0])[1]}">${esc(sj)}<small>${S2.length} คอร์ส</small></h4>${grid(S2)}` : '';
+    }).join('')}</div>` : '';
+  }).join('');
+  return `<div class="cat-bar"><div class="cat-lv" role="group" aria-label="ระดับชั้น">${btn('lv', '', 'ทุกชั้น', nLv(''))}${lvs.map(v => btn('lv', v, v, nLv(v))).join('')}</div>
+    <div class="cat-sj" role="group" aria-label="วิชา">${btn('sj', '', 'ทุกวิชา', nSj(''))}${sjs.map(v => btn('sj', v, v, nSj(v))).join('')}</div></div>
+    ${groups || `<div class="empty">ยังไม่มีคอร์ส${esc([CAT.sj, CAT.lv].filter(Boolean).join(' '))} ในรายการนี้<div style="margin-top:14px"><button class="btn sm" type="button" data-cat="all">ดูทุกคอร์ส</button></div></div>`}`;
+}
+function catalog(eyebrow, title, list, sub) {
+  CAT.list = list;
+  return list.length ? `<section class="kc-sec cine-dark"><div class="kc-h row"><div>${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}${title ? `<h2>${esc(title)}</h2>` : ''}${sub ? `<p>${esc(sub)}</p>` : ''}</div>${viewToggle()}</div><div id="cat">${catBody()}</div></section>` : '';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if (!b || !$('cat')) return;
+  const k = b.dataset.cat, v = b.dataset.v;
+  if (k === 'all') CAT.lv = CAT.sj = ''; else CAT[k] = v;
+  $('cat').innerHTML = catBody();
+  // วาดใหม่แล้วคืนโฟกัสให้ปุ่มเดิม (ใช้แป้นพิมพ์ต่อได้)
+  const f = [...$('cat').querySelectorAll('[data-cat]')].find(x => k === 'all' ? x.dataset.cat === 'lv' : x.dataset.cat === k && x.dataset.v === v);
+  if (f) f.focus({ preventScroll: true });
+});
 // การ์ดเข้าเป็นลูกคลื่น: ไล่จากซ้ายไปขวาตามคอลัมน์ (เรียกหลัง KPC.motion)
 function waveIn() {
   document.querySelectorAll('.kc-grid').forEach(g => {
@@ -1002,7 +1063,7 @@ function homeGuest() {
     <div class="ticker intro" style="--d:.8s"><div class="lab"><i></i><span>คอร์สเปิดแล้ว</span></div><div class="run"><div class="track" style="--dur:${Math.max(24, L.length * 14)}s">${tick}${tick}</div></div></div>
     <div class="cine-hint">เลื่อนลง</div>
   </header>
-  ${L.length ? kcSection('คอร์สที่เปิดสอน', 'เลือกเรื่องที่อยากเข้าใจ', L) : `<section class="kc-sec cine-dark">${emptyList()}</section>`}
+  ${L.length ? catalog('คอร์สที่เปิดสอน', 'เลือกเรื่องที่อยากเข้าใจ', L) : `<section class="kc-sec cine-dark">${emptyList()}</section>`}
   ${kcSection('ใบงาน · เอกสาร', 'ใบงานและเอกสารประกอบการเรียน', S.sheets || [], 'ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด')}
   <section class="cine-stmt cine-dark" id="cineStmt"><div class="pin"><p>${stmt}</p></div></section>
   <div class="cine-after"><div class="tiles bleed">
@@ -1176,10 +1237,10 @@ function homeUser() {
     <div><b data-count="${mine.length}">${mine.length}</b><span>คอร์สที่กำลังเรียน</span></div>
     <div><b data-count="${allPct}" data-suffix="%">${allPct}%</b><span>ความคืบหน้าเฉลี่ย</span></div>
   </div></section>` : ''}
-  ${kcSection('', mine.length ? 'คอร์สของฉัน' : teach.length ? 'คอร์สที่ฉันสอน' : 'คอร์สทั้งหมด', showList)}
+  ${showList === L ? catalog('', 'คอร์สทั้งหมด', L) : kcSection('', mine.length ? 'คอร์สของฉัน' : 'คอร์สที่ฉันสอน', showList)}
   ${pending.length ? `<section class="kc-sec cine-dark"><div class="kc-h row"><div><h2>รอครูอนุมัติ</h2><p>ครูอนุมัติแล้วคอร์สจะขึ้นใน “คอร์สของฉัน”</p></div><button class="btn sm" type="button" data-recheck>ตรวจอีกครั้ง</button></div>
     <div class="pend">${pending.map(c => `<div class="pend-i"><span class="pill warn">${S.request[c.id].amount ? 'รอตรวจยอด ' + KPC.baht(S.request[c.id].amount) : 'รออนุมัติ'}</span><b>${esc(c.title)}</b><span class="sub">ส่งเมื่อ ${esc(fmtDate(S.request[c.id].createdAt) || 'เมื่อสักครู่')}</span><span class="sp"></span><a class="btn xs" href="${courseUrl(c)}">ดูคอร์ส</a></div>`).join('')}</div></section>` : ''}
-  ${kcSection('', mine.length || teach.length ? 'คอร์สอื่นที่เปิดสอน' : 'เลือกคอร์สที่อยากเรียน', others, role === 'student' ? 'เปิดคอร์สแล้วกด “ขอสิทธิ์จากครู”' : '')}
+  ${showList === L ? '' : catalog('', mine.length || teach.length ? 'คอร์สอื่นที่เปิดสอน' : 'เลือกคอร์สที่อยากเรียน', others, role === 'student' ? 'เปิดคอร์สแล้วกด “ขอสิทธิ์จากครู”' : '')}
   ${kcSection('', 'ใบงานและเอกสาร', S.sheets || [], 'ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด')}
   ${!L.length ? `<section class="kc-sec cine-dark">${emptyList()}</section>` : ''}`;
 }
@@ -1197,7 +1258,7 @@ function renderAll() {
       <p class="deck intro" style="--d:.4s">${L.length ? L.length + ' คอร์ส' : ''}${free && !KPC.user() ? ` · ลองเรียนฟรีได้ ${free} บท ไม่ต้องสมัคร` : ''}</p>
     </div>
   </header>
-  <section class="kc-sec cine-dark">${L.length ? `<div class="kc-h row"><p>${L.length} คอร์ส</p>${viewToggle()}</div>` + grid(L) : emptyList()}</section>`;
+  ${L.length ? catalog('', 'เลือกตามชั้นและวิชา', L) : `<section class="kc-sec cine-dark">${emptyList()}</section>`}`;
   KPC.motion($('app'), '.kc');
   waveIn();
 }
