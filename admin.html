@@ -184,6 +184,8 @@ body.lesson-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
   .ph h1{font-size:26px}
 }
 @media (max-width:480px){.gate{margin:8vh 16px;padding:30px 20px}.stats{gap:10px}.stat{padding:14px 16px}.stat b{font-size:26px}}
+.filebox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px 20px;padding:16px 18px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.filebox>b,.filebox>.sub{grid-column:1/-1}.filebox>.sub{margin-top:-8px}
 </style>
 </head>
 <body data-role="guest" class="theme-dark">
@@ -624,6 +626,9 @@ function courseForm(c, isNew) {
   const sh = isSheet(c), W = sh ? 'ใบงาน' : 'คอร์ส';
   return `<div class="form" id="cform">${sh ? '<input type="hidden" name="kind" value="sheet">' : ''}
     <div class="field full"><label>ชื่อ${W}</label><input type="text" name="title" value="${esc(c.title || '')}" placeholder="${sh ? 'เช่น ชุดฝึกโจทย์ การเคลื่อนที่แนวตรง' : 'เช่น ฟิสิกส์ ม.4 กลศาสตร์'}"></div>
+    ${sh && isNew ? `<div class="full filebox"><b>ไฟล์ใบงาน</b><span class="sub">ใส่ PDF หรือลิงก์ อย่างใดอย่างหนึ่งหรือทั้งคู่ · เพิ่มหรือเปลี่ยนภายหลังได้ที่แท็บ “ไฟล์”</span>
+      <div class="field"><label for="newPdf">อัปโหลด PDF (ไฟล์ละไม่เกิน ${KPC.fmtSize(KPC.PDF_MAX)} · เลือกได้หลายไฟล์)</label><input type="file" id="newPdf" accept="application/pdf,.pdf" multiple></div>
+      <div class="field"><label for="newLnk">หรือวางลิงก์ Google Drive</label><input type="url" id="newLnk" placeholder="https://drive.google.com/…"><span class="hint">ใน Drive ตั้งแชร์เป็น “ทุกคนที่มีลิงก์” · เห็นเฉพาะคนที่ได้สิทธิ์</span></div></div>` : ''}
     <div class="field"><label>รหัส${W} (a-z 0-9 -)</label><input type="text" name="id" value="${esc(c.id || '')}" ${isNew ? '' : 'readonly'} placeholder="${sh ? 'เช่น ws-motion-m4' : 'เช่น kp-mechanics-m4'}"><span class="hint">${isNew ? 'ใช้ในลิงก์ของ' + W + ' — เปลี่ยนภายหลังไม่ได้' : 'เปลี่ยนไม่ได้'}</span></div>
     <div class="field"><label>ผู้สอน (แสดงบนการ์ด)</label><input type="text" name="author" value="${esc(c.author != null ? c.author : KPC.displayName())}"></div>
     <div class="field"><label>สาขา</label><select name="subject">${opt(SUBJECTS, c.subject || 'ฟิสิกส์')}</select></div>
@@ -732,9 +737,9 @@ function drawInfo() {
 function drawNewCourse(sheet) {
   const W = sheet ? 'ใบงาน' : 'คอร์ส';
   document.title = W + 'ใหม่ · ห้องครู';
-  $('main').innerHTML = `<div class="ph"><div><h1>＋ ${W}ใหม่</h1><p>${sheet ? 'สร้างแล้วอัปโหลด PDF หรือวางลิงก์ Google Drive ต่อได้เลย · ขายเดี่ยว หรือแถมกับคอร์สที่มีราคาได้' : 'สร้างแล้วเพิ่มบทเรียนต่อได้เลย'} · ${W}ใหม่เป็นร่างจนกว่าจะติ๊กเผยแพร่</p></div></div>
+  $('main').innerHTML = `<div class="ph"><div><h1>＋ ${W}ใหม่</h1><p>${sheet ? 'ใส่ PDF หรือลิงก์ Google Drive ได้เลยในหน้านี้ · ขายเดี่ยว หรือแถมกับคอร์สที่มีราคาได้' : 'สร้างแล้วเพิ่มบทเรียนต่อได้เลย'} · ${W}ใหม่เป็นร่างจนกว่าจะติ๊กเผยแพร่</p></div></div>
     <div class="card">${courseForm(sheet ? { published: false, kind: 'sheet' } : { published: false }, true)}
-    <div class="row" style="margin-top:16px"><button class="btn solid" type="button" data-act="create-course">สร้าง${W}</button><a class="btn" href="#/">ยกเลิก</a></div></div>`;
+    <div class="row" style="margin-top:16px"><button class="btn solid" type="button" data-act="create-course">สร้าง${W}</button><span class="sub" id="newSt" role="status"></span><a class="btn" href="#/">ยกเลิก</a></div></div>`;
   const t = document.querySelector('#cform [name=title]'), id = document.querySelector('#cform [name=id]');
   t.focus();
   t.addEventListener('input', () => { if (!id.dataset.touched) id.value = slug(t.value); });
@@ -1352,13 +1357,29 @@ document.addEventListener('click', async e => {
       if (!c.id) return toast('ใส่รหัส' + W + ' (a-z 0-9 -)', true);
       if (courseOf(c.id)) return toast('รหัสนี้มีแล้ว', true);
       const pay = readPay(), pe = payError(c, pay); if (pe) return toast(pe, true);
+      // ไฟล์ที่ใส่มาตั้งแต่หน้าสร้างใบงาน: ตรวจก่อนสร้าง
+      const pdfs = $('newPdf') ? [...$('newPdf').files] : [], link = $('newLnk') ? $('newLnk').value.trim() : '';
+      const big = pdfs.find(f => f.size > KPC.PDF_MAX);
+      if (big) return toast(`“${big.name}” ใหญ่เกิน ${KPC.fmtSize(KPC.PDF_MAX)} — ลดขนาดก่อน หรือใช้ลิงก์ Google Drive`, true);
+      for (const f of pdfs) if (await f.slice(0, 5).text() !== '%PDF-') return toast(`“${f.name}” ไม่ใช่ไฟล์ PDF`, true);
+      if (link && !KPC.linkOk(link)) return toast('ลิงก์ต้องขึ้นต้นด้วย https://', true);
       el.disabled = true;
       try {
         if (await KPC.getCourse(c.id).catch(() => null)) { el.disabled = false; return toast('รหัสนี้มีคอร์สอื่นใช้แล้ว', true); }
         await A.saveCourse(c.id, Object.assign(c, { owner: KPC.email(), createdAt: firebase.firestore.FieldValue.serverTimestamp() }, c.kind === 'sheet' ? { files: [] } : { outline: [], lessonCount: 0 }));
         if (c.price > 0 || pay.promptpay) await A.savePayInfo(c.id, pay);
+        // ใบงานสร้างแล้ว: ไฟล์ใส่ไม่สำเร็จก็ไปแท็บไฟล์ให้ลองใหม่ ไม่ต้องกรอกฟอร์มซ้ำ
+        let fileErr = null;
+        try {
+          for (const [i, f] of pdfs.entries()) c.files.push(await A.uploadPdf(c, f, f.name.replace(/\.pdf$/i, ''), p => { const st = $('newSt'); if (st) st.textContent = `กำลังอัปโหลดไฟล์ ${i + 1}/${pdfs.length} · ${Math.round(p * 100)}%`; }));
+          if (link) c.files.push(await A.addLink(c, c.title, link));
+        } catch (err) { console.error(err); fileErr = err; }
         await refreshAll();
-        if (c.kind === 'sheet') { location.hash = '#/c/' + encodeURIComponent(c.id) + '/files'; toast('สร้างใบงานแล้ว — เพิ่มไฟล์ต่อได้เลย'); }
+        if (c.kind === 'sheet') {
+          location.hash = '#/c/' + encodeURIComponent(c.id) + '/files';
+          if (fileErr) toast('สร้างใบงานแล้ว แต่ใส่ไฟล์ไม่ครบ ลองใส่อีกครั้งในแท็บไฟล์: ' + (fileErr.message || ''), true);
+          else toast(c.files.length ? `สร้างใบงานพร้อมไฟล์ ${c.files.length} รายการแล้ว` : 'สร้างใบงานแล้ว — เพิ่มไฟล์ต่อได้เลย');
+        }
         else { location.hash = '#/c/' + encodeURIComponent(c.id) + '/lessons'; toast('สร้างคอร์สแล้ว — เพิ่มบทเรียนต่อได้เลย'); }
       } catch (err) { fail(err); el.disabled = false; }
       return;
