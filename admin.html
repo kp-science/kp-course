@@ -612,7 +612,7 @@ function drawMain() {
     <div class="ph"><div>
       <div class="row" style="gap:6px;margin-bottom:6px">${isSheet(c) ? '<span class="pill">📄 ใบงาน</span>' : ''}${c.published ? '<span class="pill ok">● เผยแพร่แล้ว</span>' : '<span class="pill warn">○ ร่าง — นักเรียนยังไม่เห็น</span>'}${isAdmin() ? `<span class="pill">ผู้สอน: ${esc(staffName(c.owner))}</span>` : ''}</div>
       <h1>${esc(c.title || c.id)}</h1><p class="mono" style="font-size:13px">${esc(c.id)}</p></div><span class="sp"></span>
-      <a class="btn sm" href="index.html#/${isSheet(c) ? 's' : 'c'}/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">ดูแบบนักเรียน ↗</a></div>
+      <button class="btn sm" type="button" data-copylink>คัดลอกลิงก์</button><a class="btn sm" href="index.html#/${isSheet(c) ? 's' : 'c'}/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">ดูแบบนักเรียน ↗</a></div>
     <div class="tabs" role="tablist">${T.map(t => `<button type="button" role="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[2]}</button>`).join('')}</div>
     <div id="pane"></div>`;
   history.replaceState(null, '', '#/c/' + encodeURIComponent(c.id) + '/' + S.tab);
@@ -1207,6 +1207,11 @@ document.addEventListener('click', async e => {
   if (d.logout !== undefined) { KPC.logout(); return; }
   if (d.recheck !== undefined) { await KPC.refreshMe(); location.reload(); return; }
   if (d.copy !== undefined) { try { await navigator.clipboard.writeText(KPC.user().email); toast('คัดลอกอีเมลแล้ว'); } catch (err) { toast(KPC.user().email); } return; }
+  if (d.copylink !== undefined) {
+    const url = courseLink(S.cur);
+    try { await navigator.clipboard.writeText(url); toast(S.cur.published ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกแล้ว แต่ยังเป็นร่าง นักเรียนยังเปิดไม่ได้'); } catch (err) { prompt('คัดลอกลิงก์นี้', url); }
+    return;
+  }
   if (d.tab) { S.tab = d.tab; S.editLid = null; return drawMain(); }
   if (d.fopen || d.fdel || d.frename || d.fmove) return fileAction(el, d);
   if (d.edit) { S.editLid = d.edit; return drawLessons(); }

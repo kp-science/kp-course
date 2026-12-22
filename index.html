@@ -1586,7 +1586,7 @@ function head(c, i) {
     : S.request[c.id] ? '<button class="btn sm" type="button" data-enroll>รอครูอนุมัติ</button>'
     : '<button class="btn solid sm" type="button" data-enroll>สมัครเรียน</button>';
   return `${crumb()}
-    <div class="lhead"><h1>${esc(c.title)}${c.published === false ? ' <span class="pill warn">ร่าง</span>' : ''}</h1>${side}<button class="btn sm ghost" type="button" data-info>ข้อมูลคอร์ส</button></div>`;
+    <div class="lhead"><h1>${esc(c.title)}${c.published === false ? ' <span class="pill warn">ร่าง</span>' : ''}</h1>${side}<button class="btn sm ghost" type="button" data-info>ข้อมูลคอร์ส</button><button class="btn sm ghost" type="button" data-copylink>คัดลอกลิงก์</button></div>`;
 }
 const progTxt = c => `<span class="bar"><i style="width:${pctOf(c)}%"></i></span>เรียนแล้ว ${doneOf(c).length}/${(c.outline || []).length}`;
 
@@ -1707,6 +1707,13 @@ document.addEventListener('click', async e => {
     return;
   }
   if (e.target.closest('[data-info]')) { openInfo(); return; }
+  // ลิงก์หน้าคอร์ส (ไม่ติดเลขบทและ ?query ของคนที่กด)
+  if (e.target.closest('[data-copylink]') && CUR) {
+    const url = location.href.split(/[?#]/)[0].replace(/index\.html$/, '') + courseUrl(CUR.c);
+    const fail = () => prompt('คัดลอกลิงก์คอร์สนี้', url);   // เบราว์เซอร์ในแอปบางตัว (เช่น LINE) ไม่ให้คัดลอกเอง
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(CUR.c.published === false ? 'คัดลอกแล้ว แต่คอร์สยังเป็นร่าง นักเรียนยังเปิดไม่ได้' : 'คัดลอกลิงก์คอร์สแล้ว'), fail); else fail();
+    return;
+  }
   if (e.target.id === 'infoModal' || e.target.closest('[data-close-info]')) { closeInfo(); return; }
   const lg = e.target.closest('[data-login]'); if (lg) { openLogin(lg.dataset.login); return; }
   if (e.target.closest('[data-logout]')) { closeMenu(); KPC.logout(); toast('ออกจากระบบแล้ว'); location.hash = '#/'; return; }
