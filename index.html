@@ -976,9 +976,9 @@ const inLv = (c, lv) => !lv || (lv === EXAM ? KPC.isExam(c) : lvOf(c) === lv || 
 const inSj = (c, sj) => !sj || sjOf(c) === sj;
 function catBody() {
   const L = CAT.list, subjects = [...new Set(SJ_ORDER.concat(L.map(sjOf)))];
-  // ม.ต้น/ม.ปลาย และ ฟิสิกส์/เคมี แสดงเสมอ · ชั้นและวิชาอื่นแสดงเมื่อมีคอร์ส
+  // ม.ต้น/ม.ปลาย และ ฟิสิกส์/เคมี/ชีววิทยา แสดงเสมอ · ชั้นและวิชาอื่นแสดงเมื่อมีคอร์ส
   const lvs = LV_ORDER.filter(v => v === 'ม.ต้น' || v === 'ม.ปลาย' || v === EXAM || (v === 'มหาวิทยาลัย' && L.some(c => lvOf(c) === v)));
-  const sjs = subjects.filter(v => v === 'ฟิสิกส์' || v === 'เคมี' || L.some(c => sjOf(c) === v));
+  const sjs = subjects.filter(v => v === 'ฟิสิกส์' || v === 'เคมี' || v === 'ชีววิทยา' || L.some(c => sjOf(c) === v));
   if (!lvs.includes(CAT.lv)) CAT.lv = '';
   if (!sjs.includes(CAT.sj)) CAT.sj = '';
   const btn = (k, v, label, n) => `<button type="button" data-cat="${k}" data-v="${esc(v)}" aria-pressed="${CAT[k] === v}">${esc(label)}<small>${n}</small></button>`;
