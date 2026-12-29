@@ -42,33 +42,7 @@
 .hero .cta{display:flex;gap:22px;flex-wrap:wrap;margin-top:28px;align-items:center;justify-content:center}
 .hero .fine{margin-top:14px;color:var(--muted);font-size:14px}
 .hero .fine b{font-weight:500;color:var(--text2)}
-.quiz-wrap{width:100%;max-width:640px;margin-top:52px}
-.quiz-note{display:none}
 
-/* ซิมจิ๋ว: ทายก่อน */
-.quiz{border-radius:24px;background:var(--surface2);overflow:hidden;text-align:left}
-.quiz-h{padding:22px 24px 12px}
-.quiz-h small{font:600 13px var(--head);color:var(--orange)}
-.quiz-h b{display:block;font:600 21px/1.35 var(--head);margin-top:2px}
-.quiz svg.sim{display:block;width:100%;height:auto;background:#fff}
-.quiz-c{padding:16px 24px 22px;display:flex;flex-direction:column;gap:12px}
-.quiz-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.quiz-opts button{padding:11px 6px;border-radius:980px;border:0;background:#fff;font:600 17px var(--head);cursor:pointer;transition:.15s;color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
-.quiz-opts button:hover{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
-.quiz-opts button.pick{box-shadow:inset 0 0 0 2px var(--orange);color:var(--orange)}
-.quiz-opts button.best{background:var(--ok);color:#fff;box-shadow:none}
-.quiz-opts button[disabled]{cursor:default}
-.quiz-msg{font-size:16px;color:var(--text2);min-height:1.6em}
-.quiz-msg b{color:var(--text)}
-.quiz-hook{display:none;padding-top:4px;font-size:16px}
-.quiz-hook.on{display:block}
-.quiz-hook .q{font:600 17px var(--head);color:var(--text)}
-.quiz-hook a{color:var(--link);text-decoration:none}
-.quiz-hook a:hover{text-decoration:underline}
-.quiz-try{display:none;align-items:center;gap:12px;font:500 14px var(--body);color:var(--muted)}
-.quiz-try.on{display:flex}
-.quiz-try input{flex:1;accent-color:var(--accent)}
-.quiz-try output{font:600 14px var(--mono);color:var(--accent);width:96px;text-align:right}
 
 .sec{padding-block:56px}
 .sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
@@ -271,10 +245,6 @@
 .tile .links{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:20px;flex-wrap:wrap}
 .btn.outline{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .btn.outline:hover{background:var(--accent);color:#fff}
-/* แผ่นแรก: คำถามเตะบอลเป็นภาพเด่น */
-.hero-tile .quiz-wrap{margin-top:40px;width:min(100%,640px);margin-bottom:44px}
-.hero-tile .quiz{background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.08)}
-.hero-tile .fine{margin-top:12px;color:var(--muted);font-size:14px}
 /* แผ่นวิธีเรียน */
 .how3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:auto 0;padding:36px 0 44px;width:100%;max-width:520px}
 .how3 div{display:flex;flex-direction:column;align-items:center;gap:8px;font:600 15px var(--head)}
@@ -293,12 +263,16 @@
 .mockprog li{display:flex;gap:10px;align-items:center}
 .mockprog li i{width:20px;height:20px;border-radius:50%;background:var(--surface3);display:grid;place-items:center;font:600 11px var(--head);font-style:normal;color:#fff}
 .mockprog li.d i{background:var(--ok)}
-.tile.dark .simart{margin:auto 0 0;width:min(92%,520px)}
+.cine-after .tile{min-height:0;padding-top:40px}
+.cine-after .tile h2{font-size:clamp(1.5rem,2.6vw,2rem)}
+.cine-after .tile.full h2{font-size:clamp(1.6rem,3vw,2.2rem)}
+.cine-after .tiles{max-width:1048px;margin:0 auto}
+.cine-after .tiles.bleed .tile{border-radius:18px}
+.tile .simart{margin:auto 0 0;width:min(92%,520px)}
 @media (max-width:734px){
   .tiles{grid-template-columns:1fr}
   .tiles.bleed{padding:0;gap:10px}
   .tile,.tile.full{min-height:0;padding:40px 18px 0}
-  .hero-tile .quiz-wrap{margin-top:28px;margin-bottom:28px}
   .how3{grid-template-columns:1fr;max-width:none;gap:16px}
   .mockprog{flex-direction:column}
 }
@@ -333,47 +307,14 @@
 .cine-hero .btn.fb:hover{background:rgba(255,255,255,.18)}
 .intro{opacity:0;transform:translateY(28px);filter:blur(10px);animation:apIntro 1.2s var(--ease-out) forwards;animation-delay:var(--d,0s)}
 @keyframes apIntro{100%{opacity:1;transform:none;filter:none}}
-.cine-hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--on-dark-2);letter-spacing:.1em;animation:apBob 2s ease-in-out infinite}
-@keyframes apBob{50%{transform:translate(-50%,6px)}}
-.ticker{position:absolute;left:22px;right:22px;bottom:64px;margin:0 auto;max-width:1000px;display:flex;align-items:stretch;background:rgba(43,48,54,.9);border-radius:980px;overflow:hidden;text-align:left}
-.ticker .lab{flex:none;background:var(--g-warm);background-size:200% 100%;color:#fff;font:600 13px var(--head);padding:9px 16px;display:flex;align-items:center;gap:8px}
-.ticker .lab i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
-@keyframes blink{50%{opacity:.25}}
-.ticker .run{flex:1;overflow:hidden;display:flex;align-items:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.ticker .track{display:flex;width:max-content;animation:marq var(--dur,40s) linear infinite}
-.ticker:hover .track{animation-play-state:paused}
-.ticker .track a{white-space:nowrap;padding:0 28px;font-size:15px;color:#e8e8ed;text-decoration:none}
-.ticker .track a::after{content:"✦";color:#b8bdc4;margin-left:56px}
-@keyframes marq{100%{transform:translateX(-50%)}}
-/* ประโยคปักหมุด: คำสว่างขึ้นตามการเลื่อน */
-.cine-stmt{background:#000;color:var(--on-dark);height:240vh;position:relative}
-.cine-stmt .pin{position:sticky;top:0;height:100svh;display:flex;align-items:center}
-.cine-stmt p{font:700 clamp(30px,5vw,64px)/1.4 var(--head);max-width:980px;margin:0 auto;padding:0 22px}
-.cine-stmt .w{color:#3a3a3c;transition:color .25s}
-.cine-stmt .w.on{color:var(--on-dark)}
-.cine-stmt .w.hl.on{background:var(--ap-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-/* โชว์คอร์สปักหมุด: เปลี่ยนคอร์สตามการเลื่อน */
 .cine-after{background:#fff}
-@media (max-width:760px){
-  .ticker .lab span{display:none}
-  .ticker{bottom:56px}
-}
 @media (prefers-reduced-motion:reduce){
   .intro{opacity:1;transform:none;filter:none;animation:none}
-  .cine-stmt{height:auto}.cine-stmt .pin{position:static;height:auto;padding:100px 0}.cine-stmt .w{color:var(--on-dark)}
-  .ticker .track{animation:none}
 }
 
 .cine-hero.short{min-height:min(78svh,760px)}
 .cine-hero .who-pill{display:inline-flex;gap:8px;align-items:center;font:500 13px var(--body);color:var(--on-dark-2);background:rgba(255,255,255,.08);border-radius:980px;padding:5px 12px;margin-bottom:14px}
-.cine-stats{background:#000;color:var(--on-dark);padding:40px 22px 110px}
-.cine-stats .in{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:center}
-.cine-stats b{display:block;font:700 clamp(52px,7.4vw,100px)/1.15 var(--head);background:var(--ap-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.cine-stats span{color:var(--on-dark-2);font-size:clamp(15px,1.5vw,18px)}
-.cine-stmt,.cine-hero,.cine-stats,.kc-sec{overflow-x:clip}
-.cine-stats{margin-top:-1px;padding-bottom:70px}
-.cine-stmt,.kc-sec{margin-top:-1px}
-@media (max-width:760px){.cine-stats .in{grid-template-columns:1fr;gap:34px}}
+.cine-hero{overflow-x:clip}
 
 /* ---------- หน้าเรียน: โทนมืดแบบเดียวกับหน้าแรก (body.lesson-dark) — คลีน ไม่มีอะไรดันคลิป ---------- */
 body.lesson-dark{background:#000;color:var(--on-dark)}
@@ -509,29 +450,36 @@ body.lesson-dark main,body.lesson-dark footer{position:relative;z-index:1}
 .all-hero .wave-band{height:80px;opacity:.5}
 .cine-hero.all-hero+.kc-sec{padding-top:8px}
 
-/* ---------- การ์ดคอร์ส (ใช้ทุกหน้าที่แสดงรายการคอร์ส) · .kc-grid.list = แบบลิสต์ ---------- */
-.kc-sec{position:relative;background:#000;color:var(--on-dark);padding:clamp(48px,7vw,96px) 22px clamp(56px,8vw,110px)}
+/* ---------- หน้าแสดงรายการคอร์ส (หน้าแรก · คอร์สทั้งหมด · คอร์สของฉัน · ใบงาน): พื้นขาว เรียบ ---------- */
+body.light{background:#fff}
+.lh{max-width:1024px;margin:0 auto;padding:clamp(28px,4.5vw,52px) 0 0}
+.lh-w{padding:0 22px;background:#fff}
+.lh h1{font:700 clamp(28px,3.8vw,42px)/1.35 var(--head)}
+.lh p{margin-top:6px;max-width:620px;color:var(--muted);font-size:clamp(16px,1.5vw,18px);line-height:1.6}
+.lh .btns{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.lh .who-pill{display:inline-block;margin-bottom:8px;font:500 13px var(--body);color:var(--muted);background:var(--surface2);border-radius:980px;padding:4px 12px}
+.lh-st{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:18px;color:var(--muted);font-size:15px}
+.lh-st b{margin-right:6px;font:600 20px var(--head);color:var(--text)}
+/* ---------- การ์ดคอร์ส · .kc-grid.list = แบบลิสต์ ---------- */
+.kc-sec{position:relative;background:#fff;padding:clamp(28px,3.6vw,44px) 22px clamp(28px,4vw,52px);overflow-x:clip}
 .kc-sec+.kc-sec{padding-top:0}
-.kc-h{max-width:1120px;margin:0 auto clamp(20px,3vw,32px)}
-.kc-h .eyebrow{font:600 clamp(15px,1.5vw,18px)/1.4 var(--head);color:var(--on-dark-2)}
-.kc-h h2{font:700 clamp(30px,4.4vw,52px)/1.3 var(--head);margin-top:2px}
-.kc-h p{color:var(--on-dark-2);margin-top:6px;font-size:clamp(15px,1.5vw,18px)}
-.kc-h.row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.kc-view{display:inline-flex;gap:2px;padding:3px;border-radius:980px;background:#1d1d1f}
-.kc-view button{display:grid;place-items:center;width:38px;height:32px;border:0;border-radius:980px;background:none;color:var(--on-dark-2);cursor:pointer;transition:background .25s,color .25s}
-.kc-view button:hover{color:var(--on-dark)}
-.kc-view button[aria-pressed="true"]{background:#3a3a3c;color:#fff}
-.kc-view button:focus-visible{outline:2px solid #2997ff;outline-offset:2px}
+.kc-h{max-width:1024px;margin:0 auto 16px}
+.kc-h h2{font:700 clamp(22px,2.4vw,28px)/1.35 var(--head)}
+.kc-h p{color:var(--muted);margin-top:2px;font-size:15px}
+.kc-h.row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.kc-view{display:inline-flex;gap:2px;padding:3px;border-radius:980px;background:var(--surface2)}
+.kc-view button{display:grid;place-items:center;width:38px;height:32px;border:0;border-radius:980px;background:none;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
+.kc-view button:hover{color:var(--text)}
+.kc-view button[aria-pressed="true"]{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .kc-view svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.kc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px;max-width:1120px;margin:0 auto}
-.kc{--kc:#64d2ff;position:relative;display:flex;flex-direction:column;min-width:0;border-radius:24px;overflow:hidden;background:#111114;color:var(--on-dark);text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:transform .5s var(--ease-out),box-shadow .5s var(--ease-out)}
-.kc:hover{text-decoration:none;transform:translateY(-6px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--kc) 45%,transparent),0 30px 70px -24px color-mix(in srgb,var(--kc) 50%,transparent)}
-.kc:focus-visible{outline:2px solid #2997ff;outline-offset:3px}
-.kc.reveal{transform:translateY(56px) scale(.97);transition:opacity .7s var(--ease-out),transform 1s cubic-bezier(.2,1.25,.35,1)!important;transition-delay:var(--d,0s)!important}
-.kc.reveal.in{transform:none}
-.kc-cover{position:relative;aspect-ratio:16/9;overflow:hidden;background:radial-gradient(110% 85% at 30% 0,color-mix(in srgb,var(--kc) 20%,transparent),transparent 72%)}
-.kc-cover img.art{-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent);transition:transform .9s var(--ease-out)}
-.kc:hover .kc-cover img.art{transform:scale(1.04)}
+.kc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px 20px;max-width:1024px;margin:0 auto}
+.kc{--kc:#64d2ff;position:relative;display:flex;flex-direction:column;min-width:0;border-radius:14px;color:var(--text);text-decoration:none}
+.kc:hover{text-decoration:none}
+.kc:hover h3{color:var(--link)}
+.kc:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.kc-cover{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:color-mix(in srgb,var(--kc) 12%,#f5f5f7)}
+.kc-cover img.art{transition:transform .5s var(--ease-out)}
+.kc:hover .kc-cover img.art{transform:scale(1.03)}
 /* คลื่น: แต่ละชั้นกว้าง 2 ลูกคลื่นเต็ม เลื่อนไปครึ่งหนึ่งแล้ววนได้เนียน */
 .wv-g{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .9s var(--ease-out)}
 .kc:hover .wv-g{transform:scaleY(1.2)}
@@ -540,66 +488,60 @@ body.lesson-dark main,body.lesson-dark footer{position:relative;z-index:1}
 .kc-cover.has-img .wv{animation:none;will-change:auto}   /* มีภาพปกทับแล้ว ไม่ต้องวาดคลื่นซ้ำทุกเฟรม */
 @keyframes wvFlow{to{transform:translate3d(-50%,0,0)}}
 .wave-band{position:absolute;left:0;right:0;bottom:0;height:clamp(150px,36%,340px);pointer-events:none;opacity:.6}
-.kc-tag{position:absolute;top:12px;right:12px;z-index:1;font:500 12.5px/1.5 var(--body);padding:4px 11px;border-radius:980px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.kc-tag.ok,.kc-st.ok{color:#5fe08a}.kc-tag.warn,.kc-st.warn{color:#ffc26b}.kc-tag.own,.kc-st.own{color:#d9b8ff}
-.kc-body{flex:1;display:flex;flex-direction:column;padding:4px 22px 20px}
+.kc-tag{position:absolute;top:8px;right:8px;z-index:1;font:500 12px/1.5 var(--body);padding:2px 9px;border-radius:980px;background:rgba(255,255,255,.94)}
+.kc-tag.ok,.kc-st.ok{color:var(--ok)}.kc-tag.warn,.kc-st.warn{color:var(--warn)}.kc-tag.own,.kc-st.own{color:var(--teacher)}
+.kc-body{flex:1;display:flex;flex-direction:column;padding:10px 2px 0}
 .kc-main{flex:1;min-width:0}
-.kc-sub{font:600 13.5px/1.5 var(--head);color:var(--kc)}
+.kc-sub{font:500 13px/1.5 var(--body);color:var(--muted)}
 .kc-st{display:none}
-.kc h3{font:600 clamp(19px,1.8vw,22px)/1.45 var(--head);margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.kc-sum{margin-top:6px;color:var(--on-dark-2);font-size:15px;line-height:1.6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.kc-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;color:var(--on-dark-2);font-size:13.5px}
-.kc-prog{margin-top:12px;font-size:13.5px;color:var(--on-dark-2)}
-.kc-prog .nx{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
-.kc-prog .bar{height:5px;background:#333}
-.kc-prog .bar i{background:var(--ap-grad)}
-.kc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px}
-.kc-price{font:600 18px var(--head);white-space:nowrap}
-.kc-price small{font:400 13.5px var(--body);color:var(--on-dark-2)}
-.kc-cta{font:500 14px/1 var(--body);color:#fff;background:#0071e3;padding:9px 16px;border-radius:980px;white-space:nowrap;transition:background .25s}
-.kc:hover .kc-cta{background:#0077ed}
+.kc h3{font:600 16px/1.5 var(--head);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;transition:color .2s}
+.kc-prog{margin-top:8px;font-size:13px;color:var(--muted)}
+.kc-prog .nx{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+.kc-prog .bar{height:4px;background:var(--surface3)}
+.kc-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;padding-top:6px;font-size:13.5px;color:var(--muted)}
+.kc-price{font:600 14px var(--head);color:var(--text);white-space:nowrap}
+.kc-price small{font:400 13.5px var(--body);color:var(--muted)}
+.kc-cta{font:500 14px/1.5 var(--body);color:var(--link);white-space:nowrap}
+.kc:hover .kc-cta{text-decoration:underline}
 /* จัดกลุ่มคอร์ส: ระดับชั้น (แคปซูล) + วิชา (ป้าย) แล้วแยกหัวข้อย่อย */
-.cat-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1120px;margin:0 auto clamp(24px,3vw,36px)}
-.cat-lv{display:inline-flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:24px;background:#1d1d1f}
-.cat-sj{display:flex;flex-wrap:wrap;gap:8px}
-.cat-bar button{min-height:40px;padding:0 16px;border:0;border-radius:980px;background:none;color:var(--on-dark-2);font:600 15px/1.4 var(--head);white-space:nowrap;cursor:pointer;transition:background .25s,color .25s}
-.cat-bar button small{margin-left:6px;font-size:13px;font-weight:500;opacity:.75}
-.cat-bar button:hover{color:var(--on-dark)}
-.cat-bar button:focus-visible{outline:2px solid #2997ff;outline-offset:2px}
-.cat-lv button[aria-pressed="true"]{background:#3a3a3c;color:#fff}
-.cat-sj button{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-.cat-sj button[aria-pressed="true"]{background:#f5f5f7;color:#1d1d1f;box-shadow:none}
-.cat-g{max-width:1120px;margin:0 auto}
-.cat-g+.cat-g{margin-top:clamp(44px,6vw,72px)}
-.cat-g>h3{font:700 clamp(24px,3vw,34px)/1.35 var(--head)}
-.cat-g>h4{display:flex;align-items:center;gap:10px;margin:18px 0 14px;font:600 clamp(17px,1.7vw,20px)/1.4 var(--head)}
-.cat-g>h4::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--kc)}
-.cat-g>h4 small{color:var(--on-dark-2);font-size:15px;font-weight:500}
-.cat-g>.kc-grid+h4{margin-top:32px}
-@media (max-width:640px){.cat-lv{display:flex;width:100%;flex-wrap:nowrap;border-radius:980px}.cat-lv button{flex:1 1 auto;padding:0 5px;font-size:14px}.cat-lv button small{margin-left:4px;font-size:12px}}
-/* แบบลิสต์: ใช้ markup เดียวกับการ์ด */
-.kc-grid.list{grid-template-columns:minmax(0,1fr);gap:10px}
-.list .kc{flex-direction:row;border-radius:20px}
-.list .kc:hover{transform:translateY(-2px)}
-.list .kc-cover{flex:none;width:clamp(120px,20%,210px);aspect-ratio:auto}
+.cat-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;max-width:1024px;margin:0 auto 26px}
+.cat-lv{display:inline-flex;gap:2px;padding:3px;border-radius:980px;background:var(--surface2)}
+.cat-sj{display:flex;flex-wrap:wrap;gap:4px}
+.cat-bar button{min-height:36px;padding:0 14px;border:0;border-radius:980px;background:none;color:var(--text2);font:500 14.5px/1.4 var(--head);white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
+.cat-bar button small{margin-left:5px;font-size:12.5px;font-weight:400;color:var(--muted)}
+.cat-bar button:hover{color:var(--link)}
+.cat-lv button[aria-pressed="true"]{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.cat-sj button[aria-pressed="true"]{background:var(--accent-soft);color:var(--link);font-weight:600}
+.cat-g{max-width:1024px;margin:0 auto}
+.cat-g+.cat-g{margin-top:clamp(34px,4vw,48px)}
+.cat-g>h3{margin-bottom:14px;font:700 21px/1.4 var(--head)}
+.cat-g>h3 small{margin-left:8px;font:400 14px var(--body);color:var(--muted)}
+/* แบบลิสต์ */
+.kc-grid.list{grid-template-columns:minmax(0,1fr);gap:0}
+.list .kc{flex-direction:row;align-items:center;gap:16px;padding:12px 0;border-radius:0;border-bottom:1px solid var(--line)}
+.list .kc-cover{flex:none;width:112px;border-radius:10px}
 .list .kc-tag{display:none}
 .list .kc-st{display:inline}
-.list .kc-body{flex-direction:row;align-items:center;gap:24px;padding:16px 22px}
+.list .kc-doc{width:28px;height:28px;left:8px;bottom:8px;border-radius:8px}
+.list .kc-body{flex-direction:row;align-items:center;gap:24px;padding:0}
 .list .kc h3{-webkit-line-clamp:1}
-.list .kc-sum{-webkit-line-clamp:1;margin-top:2px}
-.list .kc-meta,.list .kc-prog{margin-top:6px}
 .list .kc-prog .bar{max-width:320px}
-.list .kc-foot{flex:none;padding-top:0;gap:18px}
-.kc-sec .pend{max-width:1120px;margin:0 auto}
-.kc-sec .pend-i{background:#111114;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
-.kc-sec .pend-i .sub{color:var(--on-dark-2)}
-.kc-sec .empty{max-width:1120px;margin:0 auto;background:#111114;color:var(--on-dark-2)}
+.list .kc-foot{flex:none;flex-wrap:nowrap;padding-top:0;gap:18px}
+.kc-sec .pend{max-width:1024px;margin:0 auto}
+.kc-sec .pend-i{background:var(--surface2)}
+.kc-sec .empty{max-width:1024px;margin:0 auto;background:var(--surface2)}
 @media (max-width:640px){
-  .kc-sec{padding-left:16px;padding-right:16px}.kc-grid{gap:14px}
-  .list .kc-cover{width:84px}
-  .list .kc-body{flex-direction:column;align-items:stretch;gap:0;padding:12px 14px}
-  .list .kc-sum{display:none}
-  .list .kc-foot{padding-top:10px}
+  .lh-w,.kc-sec{padding-left:16px;padding-right:16px}
+  .kc-grid:not(.list){grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+  .kc h3{font-size:15px}
+  .kc-grid:not(.list) .kc-cta{display:none}
+  .cat-lv{display:flex;width:100%}
+  .cat-lv button{flex:1 1 auto;min-height:40px;padding:0 4px;font-size:14px}
+  .cat-sj{flex-wrap:nowrap;margin:0 -16px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+  .cat-sj button{flex:none;min-height:40px}
+  .list .kc-cover{width:88px}
+  .list .kc-body{flex-direction:column;align-items:stretch;gap:0}
+  .list .kc-foot{justify-content:space-between;padding-top:2px}
 }
 @media (prefers-reduced-motion:reduce){.wv{animation:none;will-change:auto}.kc:hover .wv-g{transform:none}}
 
@@ -671,8 +613,6 @@ footer a{color:var(--link);text-decoration:none}
   .nav{display:none}
   .hero{padding-block:48px 44px}
   .hero .cta .btn{flex:1}
-  .quiz-wrap{margin-top:36px}
-  .quiz-h,.quiz-c{padding-left:18px;padding-right:18px}
   .cgrid{grid-template-columns:1fr}
   .prose{font-size:16px}
   .lock{padding:32px 18px}
@@ -890,7 +830,6 @@ function nextIndex(c) {
   return any >= 0 ? any : Math.max(0, li);
 }
 const firstFree = () => { for (const c of S.courses || []) { const j = (c.outline || []).findIndex(l => l.free); if (j >= 0) return [c, j + 1]; } return null; };
-const findLesson = re => { for (const c of S.courses || []) { const j = (c.outline || []).findIndex(l => re.test(l.title)); if (j >= 0) return [c, j + 1]; } return null; };
 
 /* ===================== การ์ดคอร์ส ===================== */
 const VIEW_ICON = {
@@ -910,7 +849,7 @@ document.addEventListener('click', e => {
 });
 function card(c) {
   if (isSheet(c)) return sheetCard(c);
-  const o = c.outline || [], n = o.length, free = o.filter(l => l.free).length, ffi = o.findIndex(l => l.free);
+  const o = c.outline || [], n = o.length, ffi = o.findIndex(l => l.free);
   const user = KPC.user(), ok = KPC.canCourse(c.id, c), own = KPC.ownsCourse(c), pct = pctOf(c), track = ok && user && !own;
   const st = own && alertText(c) ? ['warn', alertText(c)] : c.published === false ? ['warn', 'ร่าง'] : own ? ['own', 'คอร์สที่ฉันสอน']
     : track && pct >= 100 ? ['ok', 'เรียนครบแล้ว'] : !track && user && S.request[c.id] ? ['warn', 'รอครูอนุมัติ']
@@ -924,17 +863,14 @@ function card(c) {
   const tag = [c.subject, c.level].filter(Boolean).join(' · ');
   const nx = (o[nextIndex(c)] || {}).title || '';
   const foot = track ? `<span class="kc-price">${pct}%<small> · ${doneOf(c).length}/${n} บท</small></span>`
-    : own ? '<span></span>'
-    : `<span class="kc-price">${c.price > 0 ? KPC.baht(c.price) : 'ฟรี'}</span>`;
+    : `<span>${own ? '' : `<span class="kc-price">${c.price > 0 ? KPC.baht(c.price) : 'ฟรี'}</span> · `}${n} บท</span>`;
   return `<a class="kc" href="${href}" style="--kc:${palOf(c)[1]}">
     <div class="kc-cover">${coverArt(c)}${st ? `<span class="kc-tag ${st[0]}">${st[1]}</span>` : ''}</div>
     <div class="kc-body">
       <div class="kc-main">
         <div class="kc-sub">${esc(tag)}${st ? `<span class="kc-st ${st[0]}">${tag ? ' · ' : ''}${st[1]}</span>` : ''}</div>
         <h3>${esc(c.title)}</h3>
-        ${c.summary ? `<p class="kc-sum">${esc(c.summary)}</p>` : ''}
-        ${track ? `<div class="kc-prog">${pct < 100 && nx ? `<span class="nx">บทต่อไป: ${esc(nx)}</span>` : ''}<div class="bar"><i style="width:${pct}%"></i></div></div>`
-          : `<div class="kc-meta"><span>${n} บทเรียน</span>${free && !ok ? `<span>ฟรี ${free} บท</span>` : ''}</div>`}
+        ${track ? `<div class="kc-prog">${pct < 100 && nx ? `<span class="nx">บทต่อไป: ${esc(nx)}</span>` : ''}<div class="bar"><i style="width:${pct}%"></i></div></div>` : ''}
       </div>
       <div class="kc-foot">${foot}<span class="kc-cta">${esc(cta)}</span></div>
     </div></a>`;
@@ -953,17 +889,15 @@ function sheetCard(c) {
       <div class="kc-main">
         <div class="kc-sub">${esc(tag)}${st ? `<span class="kc-st ${st[0]}"> · ${st[1]}</span>` : ''}</div>
         <h3>${esc(c.title)}</h3>
-        ${c.summary ? `<p class="kc-sum">${esc(c.summary)}</p>` : ''}
-        <div class="kc-meta">${meta.map(x => `<span>${x}</span>`).join('')}</div>
       </div>
-      <div class="kc-foot">${has || own ? '<span></span>' : `<span class="kc-price">${c.price > 0 ? KPC.baht(c.price) : 'ฟรี'}</span>`}<span class="kc-cta">${has || own ? 'เปิดใบงาน' : c.price > 0 ? 'ดูใบงาน' : 'รับฟรี'}</span></div>
+      <div class="kc-foot"><span>${(has || own ? [] : [`<span class="kc-price">${c.price > 0 ? KPC.baht(c.price) : 'ฟรี'}</span>`]).concat(meta).join(' · ')}</span><span class="kc-cta">${has || own ? 'เปิดใบงาน' : c.price > 0 ? 'ดูใบงาน' : 'รับฟรี'}</span></div>
     </div></a>`;
 }
 const grid = list => `<div class="kc-grid${VIEW === 'list' ? ' list' : ''}">${list.map(card).join('')}</div>`;
 // ไม่มีคอร์ส / โหลดไม่สำเร็จ (โหลดไม่สำเร็จมีปุ่มลองใหม่)
 const emptyList = () => `<div class="empty">${esc(S.listErr || 'ยังไม่มีคอร์สที่เปิดสอน')}${S.listErr ? '<div style="margin-top:14px"><button class="btn sm" type="button" data-reload>ลองใหม่</button></div>' : ''}</div>`;
 // หัวข้อ + ปุ่มสลับรูปแบบ + กริด (ไม่มีคอร์สก็ไม่แสดง)
-const kcSection = (eyebrow, title, list, sub) => list.length ? `<section class="kc-sec cine-dark"><div class="kc-h row"><div>${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}<h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${viewToggle()}</div>${grid(list)}</section>` : '';
+const kcSection = (title, list, sub) => list.length ? `<section class="kc-sec"><div class="kc-h row"><div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${viewToggle()}</div>${grid(list)}</section>` : '';
 /* ---------- จัดกลุ่มคอร์สตามระดับชั้น + วิชา (จาก level / subject ที่ครูกรอก) · หนึ่งหน้ามีได้ชุดเดียว ---------- */
 const EXAM = 'เตรียมสอบ', LV_ORDER = ['ม.ต้น', 'ม.ปลาย', EXAM, 'มหาวิทยาลัย', 'ทุกระดับ'];
 const SJ_ORDER = ['วิทยาศาสตร์', 'ฟิสิกส์', 'เคมี', 'ชีววิทยา', 'ดาราศาสตร์'];
@@ -986,18 +920,15 @@ function catBody() {
   const show = L.filter(c => inLv(c, CAT.lv) && inSj(c, CAT.sj));
   const groups = LV_ORDER.map(lv => {
     const G = show.filter(c => grpOf(c) === lv);
-    return G.length ? `<div class="cat-g"><h3>${lv}</h3>${subjects.map(sj => {
-      const S2 = G.filter(c => sjOf(c) === sj);
-      return S2.length ? `<h4 style="--kc:${palOf(S2[0])[1]}">${esc(sj)}<small>${S2.length} คอร์ส</small></h4>${grid(S2)}` : '';
-    }).join('')}</div>` : '';
+    return G.length ? `<div class="cat-g"><h3>${lv}<small>${G.length} คอร์ส</small></h3>${grid(subjects.flatMap(sj => G.filter(c => sjOf(c) === sj)))}</div>` : '';
   }).join('');
   return `<div class="cat-bar"><div class="cat-lv" role="group" aria-label="ระดับชั้น">${btn('lv', '', 'ทุกชั้น', nLv(''))}${lvs.map(v => btn('lv', v, v, nLv(v))).join('')}</div>
     <div class="cat-sj" role="group" aria-label="วิชา">${btn('sj', '', 'ทุกวิชา', nSj(''))}${sjs.map(v => btn('sj', v, v, nSj(v))).join('')}</div></div>
     ${groups || `<div class="empty">ยังไม่มีคอร์ส${esc([CAT.sj, CAT.lv].filter(Boolean).join(' '))} ในรายการนี้<div style="margin-top:14px"><button class="btn sm" type="button" data-cat="all">ดูทุกคอร์ส</button></div></div>`}`;
 }
-function catalog(eyebrow, title, list, sub) {
+function catalog(title, list, sub) {
   CAT.list = list;
-  return list.length ? `<section class="kc-sec cine-dark"><div class="kc-h row"><div>${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}${title ? `<h2>${esc(title)}</h2>` : ''}${sub ? `<p>${esc(sub)}</p>` : ''}</div>${viewToggle()}</div><div id="cat">${catBody()}</div></section>` : '';
+  return list.length ? `<section class="kc-sec"><div class="kc-h row"><div>${title ? `<h2>${esc(title)}</h2>` : ''}${sub ? `<p>${esc(sub)}</p>` : ''}</div>${viewToggle()}</div><div id="cat">${catBody()}</div></section>` : '';
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b || !$('cat')) return;
@@ -1032,12 +963,10 @@ document.addEventListener('change', e => {
 /* ===================== หน้าแรก ===================== */
 function renderHome() {
   document.title = 'คอร์สออนไลน์ · KP Science';
-  setNav('home', !!KPC.user());   // ผู้เยี่ยมชมมีส่วนสว่างท้ายหน้า · ล็อกอินแล้วมืดทั้งหน้า
+  setNav('home');
   $('app').innerHTML = KPC.user() ? homeUser() : homeGuest();
-  if (!KPC.user()) initQuiz();
   KPC.motion($('app'), '.cine-after .tiles > .tile, .kc-h, .kc, .pend-i');
   waveIn();
-  cineScroll();
 }
 
 const ICONS = {
@@ -1048,43 +977,15 @@ const ICONS = {
 
 function homeGuest() {
   const L = S.courses || [], ff = firstFree();
-  // ประโยคปักหมุด: {คำ} = ไฮไลต์ไล่สี · คำติดกันไม่มีช่องว่าง (ภาษาไทย)
-  const stmt = ['เรียนวิทยาศาสตร์', 'ไม่ใช่', 'การ', 'ท่อง', 'สูตร ', 'แต่', 'คือ', 'การ', '{เห็นภาพ}', 'ว่า', 'ธรรมชาติ', 'ทำงาน', 'อย่างไร ', 'แล้ว', '{ลองด้วยมือ}', 'ตัวเอง']
-    .map(w => w[0] === '{' ? `<span class="w hl">${esc(w.slice(1, -1))}</span>` : `<span class="w">${esc(w)}</span>`).join('');
-  const tick = L.map(c => `<a href="${courseUrl(c)}">${esc(c.title)}${c.outline ? ' · ' + c.outline.length + ' บท' : ''}</a>`).join('')
-    + '<a href="https://kp-science.github.io/physics-simulations/" target="_blank" rel="noopener">คลังซิมูเลชันวิทยาศาสตร์ KP Science</a>';
   return `
-  <header class="cine-hero cine-dark">
-    <div class="orb a"></div><div class="orb b"></div>${waveBand()}
-    <div class="cine-in">
-      <div class="eyebrow intro" style="--d:.1s">KP Science · คอร์สออนไลน์</div>
-      <h1 class="intro" style="--d:.25s">เรียนวิทยาศาสตร์<br><span class="grad">ให้เห็นภาพ</span></h1>
-      <p class="deck intro" style="--d:.45s">ดูคลิปสั้น ๆ ลองเล่นซิมูเลชันด้วยมือตัวเอง เรียนทีละบทตามจังหวะของตัวเอง — สมัครฟรี</p>
-      <div class="btns intro" style="--d:.6s">${ff ? `<a class="btn solid" href="${courseUrl(ff[0], ff[1])}">ลองเรียนบทฟรี</a>` : ''}<button class="btn fb" type="button" data-login="register">สมัครฟรี</button><a class="btn ghost" href="#/courses">ดูคอร์สทั้งหมด ›</a></div>
-    </div>
-    <div class="ticker intro" style="--d:.8s"><div class="lab"><i></i><span>คอร์สเปิดแล้ว</span></div><div class="run"><div class="track" style="--dur:${Math.max(24, L.length * 14)}s">${tick}${tick}</div></div></div>
-    <div class="cine-hint">เลื่อนลง</div>
-  </header>
-  ${L.length ? catalog('คอร์สที่เปิดสอน', 'เลือกเรื่องที่อยากเข้าใจ', L) : `<section class="kc-sec cine-dark">${emptyList()}</section>`}
-  ${kcSection('ใบงาน · เอกสาร', 'ใบงานและเอกสารประกอบการเรียน', S.sheets || [], 'ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด')}
-  <section class="cine-stmt cine-dark" id="cineStmt"><div class="pin"><p>${stmt}</p></div></section>
+  <header class="lh-w"><div class="lh">
+    <h1>เรียนวิทยาศาสตร์ให้เห็นภาพ</h1>
+    <p>ดูคลิปสั้น ๆ ลองเล่นซิมูเลชัน เรียนทีละบทตามจังหวะของตัวเอง</p>
+    <div class="btns">${ff ? `<a class="btn solid" href="${courseUrl(ff[0], ff[1])}">ลองเรียนบทฟรี</a>` : ''}<button class="btn" type="button" data-login="register">สมัครฟรี</button></div>
+  </div></header>
+  ${L.length ? catalog('เลือกเรื่องที่อยากเข้าใจ', L) : `<section class="kc-sec">${emptyList()}</section>`}
+  ${kcSection('ใบงานและเอกสารประกอบการเรียน', S.sheets || [], 'ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด')}
   <div class="cine-after"><div class="tiles bleed">
-  <section class="tile full hero-tile">
-    <span class="eyebrow">ลองดูก่อน</span>
-    <h2>ทายก่อน แล้วค่อยดูเฉลย</h2>
-    <p class="t">เตะลูกบอลแรงเท่ากันทุกครั้ง… เตะทำมุมเท่าไรถึงไปไกลที่สุด?</p>
-    <div class="quiz-wrap">
-      <div class="quiz" id="quiz">
-        <svg class="sim" id="qsvg" viewBox="0 0 400 220" role="img" aria-label="ภาพจำลองการเคลื่อนที่แบบโพรเจกไทล์"></svg>
-        <div class="quiz-c">
-          <div class="quiz-opts" id="qopts"><button type="button" data-a="30">30°</button><button type="button" data-a="45">45°</button><button type="button" data-a="60">60°</button></div>
-          <div class="quiz-msg" id="qmsg" aria-live="polite">เลือกคำตอบที่คิดว่าใช่</div>
-          <div class="quiz-hook" id="qhook"></div>
-          <label class="quiz-try" id="qtry">ลองมุมอื่น <input type="range" id="qang" min="5" max="85" value="45" aria-label="มุมที่เตะ"><output id="qout">45° · 40.8 m</output></label>
-        </div>
-      </div>
-    </div>
-  </section>
   <section class="tile">
     <span class="eyebrow">วิธีเรียน</span>
     <h2>ดู ลอง แล้วเช็กตัวเอง</h2>
@@ -1095,7 +996,7 @@ function homeGuest() {
       <div>${ICONS.check}เช็กความเข้าใจ<small>แบบทดสอบท้ายบท</small></div>
     </div>
   </section>
-  <a class="tile dark" href="https://kp-science.github.io/physics-simulations/" target="_blank" rel="noopener">
+  <a class="tile" href="https://kp-science.github.io/physics-simulations/" target="_blank" rel="noopener">
     <span class="eyebrow">KP Science Simulation</span>
     <h2>คลังซิมูเลชันวิทยาศาสตร์</h2>
     <p class="t">เปิดเล่นได้ฟรีบนเว็บ ไม่ต้องติดตั้งอะไร</p>
@@ -1121,86 +1022,6 @@ function homeGuest() {
   </div></div>`;
 }
 
-const ticker = (label, items) => items.length ? `<div class="ticker intro" style="--d:.8s"><div class="lab"><i></i><span>${esc(label)}</span></div><div class="run"><div class="track" style="--dur:${Math.max(24, items.length * 12)}s">${items.join('')}${items.join('')}</div></div></div>` : '';
-
-/* ---------- ฉากเลื่อนจอ (ประโยคสว่างทีละคำ · แถบเมนูมืดบนส่วนมืด) ---------- */
-function cineScroll() {
-  const vh = innerHeight, prog = el => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh))); };
-  const st = $('cineStmt');
-  if (st) { const ws = st.querySelectorAll('.w'), k = Math.round(prog(st) * 1.2 * ws.length); ws.forEach((w, i) => w.classList.toggle('on', i < k)); }
-  const cs = $('cineStats');
-  if (cs && !cs.dataset.done && cs.getBoundingClientRect().top < vh * .8) {
-    cs.dataset.done = 1;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) cs.querySelectorAll('[data-count]').forEach(b => {
-      const n = Number(b.dataset.count), suf = b.dataset.suffix || '', t0 = performance.now();
-      const step = now => { const k = Math.min(1, (now - t0) / 1200), e = 1 - Math.pow(1 - k, 3); b.textContent = Math.round(n * e) + suf; if (k < 1) requestAnimationFrame(step); };
-      b.textContent = '0' + suf; requestAnimationFrame(step);
-    });
-  }
-  const tb = document.querySelector('.topbar');
-  if (tb) tb.classList.toggle('dark', document.body.classList.contains('lesson-dark') || [...document.querySelectorAll('.cine-dark')].some(el => { const r = el.getBoundingClientRect(); return r.top <= 70 && r.bottom > 52; }));
-}
-addEventListener('scroll', cineScroll, { passive: true });
-addEventListener('resize', cineScroll);
-
-/* ---------- ซิมจิ๋ว: ทายมุมที่เตะไปไกลสุด (v = 20 m/s, g = 9.8 m/s²) ---------- */
-function initQuiz() {
-  const svg = $('qsvg'); if (!svg) return;
-  const V = 20, G = 9.8, SC = 8, X0 = 30, Y0 = 196, COL = { 30: '#bf4800', 45: '#0071e3', 60: '#1a7f43' };
-  const R = a => V * V * Math.sin(2 * a * Math.PI / 180) / G;
-  const T = a => 2 * V * Math.sin(a * Math.PI / 180) / G;
-  const pt = (a, t) => { const r = a * Math.PI / 180; return [X0 + SC * V * Math.cos(r) * t, Y0 - SC * (V * Math.sin(r) * t - G * t * t / 2)]; };
-  const pathD = (a, tt) => { const n = Math.max(2, Math.round(40 * tt / T(a))); let d = ''; for (let i = 0; i <= n; i++) { const [x, y] = pt(a, tt * i / n); d += (i ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return d; };
-  const grid = [];
-  for (let x = X0; x < 400; x += 40) grid.push(`<line x1="${x}" y1="0" x2="${x}" y2="220"/>`);
-  for (let y = Y0; y > 0; y -= 40) grid.push(`<line x1="0" y1="${y}" x2="400" y2="${y}"/>`);
-  const ticks = [10, 20, 30, 40].map(m => `<text x="${X0 + m * SC}" y="${Y0 + 16}" text-anchor="middle">${m} m</text>`).join('');
-  svg.innerHTML = `<g stroke="#0071e3" stroke-opacity=".08">${grid.join('')}</g><line x1="0" y1="${Y0}" x2="400" y2="${Y0}" stroke="#1d1d1f" stroke-width="2"/>
-    <g font-family="Share Tech Mono, monospace" font-size="11" fill="#6a7180">${ticks}</g><circle cx="${X0}" cy="${Y0 - 5}" r="5" fill="#1d1d1f"/><g id="qpaths"></g><g id="qballs"></g><g id="qlabels" font-family="Share Tech Mono, monospace" font-size="12"></g>`;
-  const paths = svg.querySelector('#qpaths'), balls = svg.querySelector('#qballs'), labels = svg.querySelector('#qlabels');
-  function launch(angles, done) {
-    labels.innerHTML = '';
-    paths.innerHTML = angles.map(a => `<path fill="none" stroke="${COL[a] || '#0071e3'}" stroke-width="2.4" stroke-dasharray="5 5" data-a="${a}"/>`).join('');
-    balls.innerHTML = angles.map(a => `<circle r="7" fill="#fff" stroke="${COL[a] || '#0071e3'}" stroke-width="2.4" data-a="${a}"/>`).join('');
-    const tMax = Math.max(...angles.map(T)), speed = 1.7;
-    const draw = t => angles.forEach(a => {
-      const tt = Math.min(t, T(a));
-      paths.querySelector(`[data-a="${a}"]`).setAttribute('d', pathD(a, tt));
-      const [bx, by] = pt(a, tt), b = balls.querySelector(`[data-a="${a}"]`); b.setAttribute('cx', bx); b.setAttribute('cy', by - 6);
-    });
-    const end = () => { labels.innerHTML = angles.length > 1 ? angles.map(a => { const [x, y] = pt(a, T(a) / 2); return `<text x="${x}" y="${y - 12}" text-anchor="middle" fill="${COL[a]}">${a}°</text>`; }).join('') : ''; done && done(); };
-    if (REDUCED) { draw(tMax); end(); return; }
-    const t0 = performance.now();
-    const step = now => { const t = (now - t0) / 1000 * speed; draw(t); if (t < tMax) requestAnimationFrame(step); else end(); };
-    requestAnimationFrame(step);
-  }
-  // เล่นวิถี 45° ครั้งแรกเมื่อเลื่อนมาเห็นกล่องคำถาม
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); setTimeout(() => { if (!$('qopts').querySelector('.pick')) launch([45], null); }, 500); } }, { threshold: .5 });
-    io.observe(svg);
-  } else launch([45], null);
-  $('qopts').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return;
-    const pick = Number(b.dataset.a);
-    $('qopts').querySelectorAll('button').forEach(x => { x.disabled = true; x.classList.toggle('pick', x === b); });
-    $('qmsg').innerHTML = 'ดูกัน… <b>เตะ 3 ลูกพร้อมกัน</b>';
-    launch([30, 45, 60], () => {
-      $('qopts').querySelectorAll('button').forEach(x => x.classList.toggle('best', x.dataset.a === '45'));
-      $('qmsg').innerHTML = pick === 45 ? '<b>ถูกต้อง!</b> 45° ไปไกลสุด ประมาณ 40.8 m' : `<b>เกือบแล้ว!</b> ${pick}° ไปได้ ${R(pick).toFixed(1)} m แต่ 45° ไปไกลสุด 40.8 m`;
-      const pj = findLesson(/โพรเจกไทล์|projectile/i);
-      $('qhook').innerHTML = `<span class="q">เอ๊ะ… 30° กับ 60° ตกจุดเดียวกันพอดีเลย ทำไมนะ?</span><br>${pj ? `คำตอบอยู่ในบท <a href="${courseUrl(pj[0], pj[1])}">${esc(pj[0].outline[pj[1] - 1].title)} →</a>` : 'สมัครแล้วมาหาคำตอบในคอร์สกัน'}`;
-      $('qhook').classList.add('on'); $('qtry').classList.add('on');
-    });
-  });
-  $('qang').addEventListener('input', e => {
-    const a = Number(e.target.value);
-    labels.innerHTML = '';
-    paths.innerHTML = `<path d="${pathD(a, T(a))}" fill="none" stroke="#0071e3" stroke-width="2.4" stroke-dasharray="5 5"/>`;
-    const [bx] = pt(a, T(a)); balls.innerHTML = `<circle cx="${bx}" cy="${Y0 - 6}" r="7" fill="#fff" stroke="#0071e3" stroke-width="2.4"/>`;
-    $('qout').textContent = `${a}° · ${R(a).toFixed(1)} m`;
-  });
-}
-
 function homeUser() {
   const L = S.courses || [], role = KPC.role;
   const teach = L.filter(c => KPC.ownsCourse(c) && role === 'teacher');
@@ -1219,48 +1040,33 @@ function homeUser() {
   const hr = new Date().getHours(), hello = hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
   let mainBtn = '';
   if (recent) { const c = recent.c, j = nextIndex(c), lt = ((c.outline || [])[j] || {}).title || ''; mainBtn = `<a class="btn solid" href="${courseUrl(c, j + 1)}">${recent.p.last ? 'เรียนต่อ' : 'เริ่มเรียน'} · ${esc(lt.length > 26 ? lt.slice(0, 25) + '…' : lt)}</a>`; }
-  const staffBtn = KPC.isStaff() ? `<a class="btn ${mainBtn ? 'fb' : 'solid'}" href="admin.html">ไปห้องครู</a>` : '';
-  const tickItems = active.length ? active.map(c => { const j = nextIndex(c); return `<a href="${courseUrl(c, j + 1)}">${esc(c.title)} · บทที่ ${j + 1}: ${esc(((c.outline || [])[j] || {}).title || '')}</a>`; })
-    : L.map(c => `<a href="${courseUrl(c)}">${esc(c.title)}</a>`);
+  const staffBtn = KPC.isStaff() ? `<a class="btn${mainBtn ? '' : ' solid'}" href="admin.html">ไปห้องครู</a>` : '';
   return `
-  <header class="cine-hero short cine-dark">
-    <div class="orb a"></div><div class="orb b"></div>${waveBand()}
-    <div class="cine-in">
-      ${KPC.isStaff() ? `<div class="who-pill intro" style="--d:.05s">${esc(KPC.ROLE[role].label)} · ${esc((KPC.user() || {}).email || '')}</div>` : ''}
-      <div class="eyebrow intro" style="--d:.1s">${hello}</div>
-      <h1 class="intro" style="--d:.25s"><span class="grad">${esc(KPC.displayName())}</span></h1>
-      <p class="deck intro" style="--d:.45s">${esc(cheer)}</p>
-      <div class="btns intro" style="--d:.6s">${mainBtn}${staffBtn}<a class="btn ghost" href="#/courses">คอร์สทั้งหมด ›</a></div>
-    </div>
-    ${ticker(active.length ? 'บทต่อไปของคุณ' : 'คอร์สเปิดแล้ว', tickItems)}
-  </header>
-  ${mine.length ? `<section class="cine-stats cine-dark" id="cineStats"><div class="in">
-    <div><b data-count="${doneAll}">${doneAll}</b><span>บทที่เรียนจบแล้ว</span></div>
-    <div><b data-count="${mine.length}">${mine.length}</b><span>คอร์สที่กำลังเรียน</span></div>
-    <div><b data-count="${allPct}" data-suffix="%">${allPct}%</b><span>ความคืบหน้าเฉลี่ย</span></div>
-  </div></section>` : ''}
-  ${showList === L ? catalog('', 'คอร์สทั้งหมด', L) : kcSection('', mine.length ? 'คอร์สของฉัน' : 'คอร์สที่ฉันสอน', showList)}
-  ${pending.length ? `<section class="kc-sec cine-dark"><div class="kc-h row"><div><h2>รอครูอนุมัติ</h2><p>ครูอนุมัติแล้วคอร์สจะขึ้นใน “คอร์สของฉัน”</p></div><button class="btn sm" type="button" data-recheck>ตรวจอีกครั้ง</button></div>
+  <header class="lh-w"><div class="lh">
+    ${KPC.isStaff() ? `<div class="who-pill">${esc(KPC.ROLE[role].label)} · ${esc((KPC.user() || {}).email || '')}</div>` : ''}
+    <h1>${hello} ${esc(KPC.displayName())}</h1>
+    <p>${esc(cheer)}</p>
+    ${mainBtn || staffBtn ? `<div class="btns">${mainBtn}${staffBtn}</div>` : ''}
+    ${mine.length ? `<div class="lh-st"><span><b>${doneAll}</b>บทที่เรียนจบแล้ว</span><span><b>${mine.length}</b>คอร์สที่เรียน</span><span><b>${allPct}%</b>ความคืบหน้าเฉลี่ย</span></div>` : ''}
+  </div></header>
+  ${showList === L ? catalog('คอร์สทั้งหมด', L) : kcSection(mine.length ? 'คอร์สของฉัน' : 'คอร์สที่ฉันสอน', showList)}
+  ${pending.length ? `<section class="kc-sec"><div class="kc-h row"><div><h2>รอครูอนุมัติ</h2><p>ครูอนุมัติแล้วคอร์สจะขึ้นใน “คอร์สของฉัน”</p></div><button class="btn sm" type="button" data-recheck>ตรวจอีกครั้ง</button></div>
     <div class="pend">${pending.map(c => `<div class="pend-i"><span class="pill warn">${S.request[c.id].amount ? 'รอตรวจยอด ' + KPC.baht(S.request[c.id].amount) : 'รออนุมัติ'}</span><b>${esc(c.title)}</b><span class="sub">ส่งเมื่อ ${esc(fmtDate(S.request[c.id].createdAt) || 'เมื่อสักครู่')}</span><span class="sp"></span><a class="btn xs" href="${courseUrl(c)}">ดูคอร์ส</a></div>`).join('')}</div></section>` : ''}
-  ${showList === L ? '' : catalog('', mine.length || teach.length ? 'คอร์สอื่นที่เปิดสอน' : 'เลือกคอร์สที่อยากเรียน', others, role === 'student' ? 'เปิดคอร์สแล้วกด “ขอสิทธิ์จากครู”' : '')}
-  ${kcSection('', 'ใบงานและเอกสาร', S.sheets || [], 'ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด')}
-  ${!L.length ? `<section class="kc-sec cine-dark">${emptyList()}</section>` : ''}`;
+  ${showList === L ? '' : catalog(mine.length || teach.length ? 'คอร์สอื่นที่เปิดสอน' : 'เลือกคอร์สที่อยากเรียน', others, role === 'student' ? 'เปิดคอร์สแล้วกด “ขอสิทธิ์จากครู”' : '')}
+  ${kcSection('ใบงานและเอกสาร', S.sheets || [], 'ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด')}
+  ${!L.length ? `<section class="kc-sec">${emptyList()}</section>` : ''}`;
 }
 
 function renderAll() {
   document.title = 'คอร์สทั้งหมด · KP Science';
-  setNav('courses', true);
+  setNav('courses');
   const L = S.courses || [], free = L.reduce((n, c) => n + (c.outline || []).filter(l => l.free).length, 0);
   $('app').innerHTML = `
-  <header class="cine-hero short cine-dark all-hero">
-    <div class="orb a"></div><div class="orb b"></div>${waveBand()}
-    <div class="cine-in">
-      <div class="eyebrow intro" style="--d:.05s">KP Science · คอร์สออนไลน์</div>
-      <h1 class="intro" style="--d:.2s">คอร์ส<span class="grad">ทั้งหมด</span></h1>
-      <p class="deck intro" style="--d:.4s">${L.length ? L.length + ' คอร์ส' : ''}${free && !KPC.user() ? ` · ลองเรียนฟรีได้ ${free} บท ไม่ต้องสมัคร` : ''}</p>
-    </div>
-  </header>
-  ${L.length ? catalog('', 'เลือกตามชั้นและวิชา', L) : `<section class="kc-sec cine-dark">${emptyList()}</section>`}`;
+  <header class="lh-w"><div class="lh">
+    <h1>คอร์สทั้งหมด</h1>
+    <p>${L.length ? L.length + ' คอร์ส' : ''}${free && !KPC.user() ? ` · ลองเรียนฟรีได้ ${free} บท ไม่ต้องสมัคร` : ''}</p>
+  </div></header>
+  ${L.length ? catalog('เลือกตามชั้นและวิชา', L) : `<section class="kc-sec">${emptyList()}</section>`}`;
   KPC.motion($('app'), '.kc');
   waveIn();
 }
@@ -1268,28 +1074,25 @@ function renderAll() {
 /* ===================== คอร์สของฉัน ===================== */
 function renderMy() {
   document.title = 'คอร์สของฉัน · KP Science';
-  setNav('my', true);
+  setNav('my');
   const L = S.courses || [];
   const mine = L.filter(c => KPC.canCourse(c.id, c) && !KPC.ownsCourse(c));
   const teach = L.filter(c => KPC.ownsCourse(c));
   const SH = S.sheets || [], myDocs = SH.filter(c => KPC.canSheet(c) && !KPC.ownsCourse(c));
   const waiting = L.filter(c => !KPC.canCourse(c.id, c) && (S.request[c.id] || S.rejected[c.id]))
     .concat(SH.filter(c => !KPC.canSheet(c) && (S.request[c.id] || S.rejected[c.id])));
-  const body = kcSection('', 'กำลังเรียน', mine.filter(c => pctOf(c) < 100))
-    + kcSection('', 'เรียนครบแล้ว', mine.filter(c => pctOf(c) >= 100))
-    + kcSection('', 'เอกสารของฉัน', myDocs, 'กดเข้าไปดาวน์โหลดซ้ำได้ตลอด')
-    + kcSection('', 'รอครูอนุมัติหรือไม่ผ่าน', waiting, 'ดูเหตุผลและสถานะได้ในกล่องข้อความ')
-    + kcSection('', 'คอร์สที่ฉันสอน', teach)
-    + kcSection('', 'ใบงานที่ฉันขาย', SH.filter(c => KPC.ownsCourse(c)));
+  const body = kcSection('กำลังเรียน', mine.filter(c => pctOf(c) < 100))
+    + kcSection('เรียนครบแล้ว', mine.filter(c => pctOf(c) >= 100))
+    + kcSection('เอกสารของฉัน', myDocs, 'กดเข้าไปดาวน์โหลดซ้ำได้ตลอด')
+    + kcSection('รอครูอนุมัติหรือไม่ผ่าน', waiting, 'ดูเหตุผลและสถานะได้ในกล่องข้อความ')
+    + kcSection('คอร์สที่ฉันสอน', teach)
+    + kcSection('ใบงานที่ฉันขาย', SH.filter(c => KPC.ownsCourse(c)));
   $('app').innerHTML = `
-  <header class="cine-hero short cine-dark all-hero">
-    <div class="orb a"></div><div class="orb b"></div>${waveBand()}
-    <div class="cine-in">
-      <h1 class="intro" style="--d:.1s">คอร์ส<span class="grad">ของฉัน</span></h1>
-      <p class="deck intro" style="--d:.3s">${mine.length || myDocs.length ? [mine.length ? mine.length + ' คอร์สที่เรียนได้' : '', myDocs.length ? myDocs.length + ' ใบงาน' : ''].filter(Boolean).join(' · ') : 'เลือกคอร์สที่อยากเรียน แล้วกดสมัครเรียน'}</p>
-    </div>
-  </header>
-  ${body || `<section class="kc-sec cine-dark"><div class="empty">ยังไม่มีคอร์ส<div style="margin-top:14px"><a class="btn solid sm" href="#/courses">ดูคอร์สทั้งหมด</a></div></div></section>`}`;
+  <header class="lh-w"><div class="lh">
+    <h1>คอร์สของฉัน</h1>
+    <p>${mine.length || myDocs.length ? [mine.length ? mine.length + ' คอร์สที่เรียนได้' : '', myDocs.length ? myDocs.length + ' ใบงาน' : ''].filter(Boolean).join(' · ') : 'เลือกคอร์สที่อยากเรียน แล้วกดสมัครเรียน'}</p>
+  </div></header>
+  ${body || `<section class="kc-sec"><div class="empty">ยังไม่มีคอร์ส<div style="margin-top:14px"><a class="btn solid sm" href="#/courses">ดูคอร์สทั้งหมด</a></div></div></section>`}`;
   KPC.motion($('app'), '.kc-h, .kc');
   waveIn();
 }
@@ -1335,7 +1138,7 @@ async function renderInbox() {
     <div class="orb a"></div><div class="orb b"></div>${waveBand()}
     <div class="cine-in"><h1 class="intro" style="--d:.1s">กล่อง<span class="grad">ข้อความ</span></h1><p class="deck intro" style="--d:.3s">การอนุมัติ เหตุผลจากครู และสถานะคำขอของคุณ</p></div>
   </header>
-  <section class="kc-sec cine-dark"><div class="msgs">${KPC.role !== 'admin' ? '<div class="msgs-top"><a class="btn sm" href="#/support">ติดต่อแอดมิน</a></div>' : ''}${items.length ? items.map(x => `<article class="msg${isNew(x) ? ' new' : ''}">
+  <section class="kc-sec"><div class="msgs">${KPC.role !== 'admin' ? '<div class="msgs-top"><a class="btn sm" href="#/support">ติดต่อแอดมิน</a></div>' : ''}${items.length ? items.map(x => `<article class="msg${isNew(x) ? ' new' : ''}">
       <div class="bd"><div class="top"><span class="pill ${x.tone}">${esc(x.label)}</span>${isNew(x) ? '<span class="nbadge">ใหม่</span>' : ''}<small>${esc(fmtDate(x.at) || 'เมื่อสักครู่')}</small></div>
         <h3>${esc(x.c.title)}</h3><p>${esc(x.text)}</p></div>
       ${x.chat ? `<a class="btn sm" href="${x.chat}">เปิดข้อความ</a>` : `<a class="btn sm" href="${courseUrl(x.c)}">${isSheet(x.c) ? 'เปิดใบงาน' : x.tone === 'ok' ? 'เข้าเรียน' : 'ดูคอร์ส'}</a>`}</article>`).join('') : '<div class="empty">ยังไม่มีข้อความ</div>'}</div></section>`;
@@ -1502,20 +1305,16 @@ const sheetCrumb = c => `<div class="crumb"><a href="#/">หน้าแรก</
 /* ---------- ร้านใบงาน #/sheets ---------- */
 function renderSheets() {
   document.title = 'ใบงาน · เอกสาร · KP Science';
-  setNav('sheets', true);
+  setNav('sheets');
   const L = S.sheets || [], staff = KPC.isStaff();
   const create = '<a class="btn solid" href="admin.html#/new-sheet">＋ สร้างใบงานในห้องครู</a>';
   const manage = '<a class="btn sm" href="admin.html#/new-sheet" style="margin-left:auto;margin-right:10px">＋ ใบงานใหม่</a>';
   $('app').innerHTML = `
-  <header class="cine-hero short cine-dark all-hero">
-    <div class="orb a"></div><div class="orb b"></div>${waveBand()}
-    <div class="cine-in">
-      <div class="eyebrow intro" style="--d:.05s">KP Science · ใบงานและเอกสาร</div>
-      <h1 class="intro" style="--d:.2s">ใบงาน<span class="grad">ทั้งหมด</span></h1>
-      <p class="deck intro" style="--d:.4s">ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด${L.length ? ' · ' + L.length + ' ชุด' : ''}</p>
-    </div>
-  </header>
-  <section class="kc-sec cine-dark">${L.length ? `<div class="kc-h row"><p>${L.length} ชุด</p>${staff ? manage : ''}${viewToggle()}</div>` + grid(L)
+  <header class="lh-w"><div class="lh">
+    <h1>ใบงานทั้งหมด</h1>
+    <p>ซื้อครั้งเดียว ดาวน์โหลดได้ตลอด${L.length ? ' · ' + L.length + ' ชุด' : ''}</p>
+  </div></header>
+  <section class="kc-sec">${L.length ? `<div class="kc-h row"><p>${L.length} ชุด</p>${staff ? manage : ''}${viewToggle()}</div>` + grid(L)
     : `<div class="empty">${esc(S.listErr || 'ยังไม่มีใบงานที่เปิดขาย')}${staff && !S.listErr ? `<p class="sub" style="margin:10px 0 16px">สร้างใบงาน อัปโหลดไฟล์ ตั้งราคา แล้วกดเผยแพร่ในห้องครู ใบงานจะขึ้นที่หน้านี้</p>${create}` : ''}</div>`}</section>`;
   KPC.motion($('app'), '.kc');
   waveIn();
@@ -1878,6 +1677,7 @@ function setNav(k, lesson) {
   $('navHome').classList.toggle('on', k === 'home'); $('navCourses').classList.toggle('on', k === 'courses');
   $('navMy').classList.toggle('on', k === 'my'); $('navSheets').classList.toggle('on', k === 'sheets'); $('navInbox').classList.toggle('on', k === 'inbox');
   document.body.classList.toggle('lesson-dark', !!lesson);
+  document.body.classList.toggle('light', !lesson);
   document.querySelector('.topbar').classList.toggle('dark', !!lesson);
 }
 function route() {
@@ -1896,7 +1696,6 @@ function route() {
   }
   updateInboxBadge();
   window.scrollTo({ top: 0, behavior: 'instant' });
-  cineScroll();
 }
 addEventListener('hashchange', route);
 
