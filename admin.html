@@ -43,6 +43,14 @@ body{font-size:15px;line-height:1.55}
 .me b{display:block;font:600 15px/1.3 var(--head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
 .side h4{font:600 12px var(--head);color:var(--muted);margin:16px 12px 6px;display:flex;align-items:center;justify-content:space-between}
 .side h4 button{font:400 13px var(--body);color:var(--link);background:none;border:0;cursor:pointer}
+.cgrp{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;margin-top:6px;padding:6px 12px;border:0;border-radius:10px;background:none;font:600 15px var(--head);color:var(--text);cursor:pointer;text-align:left}
+.cgrp:hover{background:rgba(255,255,255,.06)}
+.cgrp svg{flex:none;color:var(--muted);transition:transform .18s}
+.cgrp[aria-expanded="true"] svg{transform:rotate(90deg)}
+.cgrp small{margin-left:auto;font:400 13px var(--body);color:var(--muted)}
+.csub{padding:8px 12px 3px 32px;font:500 13px var(--head);color:var(--muted)}
+.cbox .nv{padding-left:32px}
+@media (prefers-reduced-motion:reduce){.cgrp svg{transition:none}}
 .nv{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border-radius:10px;border:0;background:none;text-decoration:none;font:400 15px var(--body);color:var(--text);cursor:pointer;text-align:left}
 .nv:hover{background:rgba(255,255,255,.06)}
 .nv.on{background:rgba(255,255,255,.1);font-weight:600}
@@ -179,6 +187,8 @@ body.lesson-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
   .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px}
   .side .clist{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
   .side .clist .nv{flex:none;width:auto;max-width:240px;background:var(--surface)}
+  .cbox .nv{padding-left:12px}
+  .csub{padding-left:12px}
   .main{padding:24px 16px 60px}
   .form{grid-template-columns:1fr}
   .ph h1{font-size:26px}
@@ -359,6 +369,33 @@ const IC = {
   import: SVGI('<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>'),
 };
 const sideItem = (c, h) => `<a class="nv${S.cur && S.cur.id === c.id && h.startsWith('#/c/') ? ' on' : ''}" href="#/c/${encodeURIComponent(c.id)}" title="${esc(c.title)}"><span class="dot${c.published ? ' pub' : ''}"></span><span class="t">${esc(c.title || c.id)}</span>${courseStats(c).req ? `<span class="count">${courseStats(c).req}</span>` : ''}</a>`;
+/* ---------- จัดกลุ่มคอร์สในแถบซ้าย: ระดับชั้น → วิชา (เตรียมสอบ → สนามสอบ) · เกณฑ์ชั้น/วิชาเดียวกับ index.html (lvOf · sjOf · grpOf) ---------- */
+const G_ORDER = ['ม.ต้น', 'ม.ปลาย', 'เตรียมสอบ', 'มหาวิทยาลัย', 'ทุกระดับ'];
+const GS_ORDER = ['IJSO', 'สอวน. / โอลิมปิก', 'A-Level / สอบเข้า', 'ก่อนสอบในโรงเรียน', 'วิทยาศาสตร์', 'ฟิสิกส์', 'เคมี', 'ชีววิทยา', 'ดาราศาสตร์'];
+const lvOf = c => { const l = String(c.level || ''); return /ม\.\s*([1-3]|ต้น)/.test(l) ? 'ม.ต้น' : /ม\.\s*([4-6]|ปลาย)/.test(l) ? 'ม.ปลาย' : /มหาวิทยาลัย/.test(l) ? 'มหาวิทยาลัย' : 'ทุกระดับ'; };
+const sjOf = c => !c.subject || c.subject === 'วิทยาศาสตร์ทั่วไป' ? 'วิทยาศาสตร์' : c.subject;
+const examOf = c => { const t = c.title || ''; return /IJSO/i.test(t) ? 'IJSO' : /สอวน|โอลิมปิก/.test(t) ? 'สอวน. / โอลิมปิก' : /A-?Level|TCAS|TGAT|TPAT|สอบเข้า/i.test(t) ? 'A-Level / สอบเข้า' : /ก่อนสอบ|กลางภาค|ปลายภาค/.test(t) ? 'ก่อนสอบในโรงเรียน' : sjOf(c); };
+const rankIn = (order, v) => { const i = order.indexOf(v); return i < 0 ? order.length : i; };
+function groupBy(list, key, order) {
+  const m = new Map();
+  list.forEach(c => { const k = key(c); if (!m.has(k)) m.set(k, []); m.get(k).push(c); });
+  return [...m].sort((a, b) => rankIn(order, a[0]) - rankIn(order, b[0]));
+}
+const SHUT_KEY = 'kpc-side-shut';   // กลุ่มที่พับไว้ (จำในเครื่องนี้)
+let shut = (() => { try { return new Set(JSON.parse(localStorage.getItem(SHUT_KEY)) || []); } catch (e) { return new Set(); } })();
+function toggleGroup(g) {
+  if (!shut.delete(g)) shut.add(g);
+  try { localStorage.setItem(SHUT_KEY, JSON.stringify([...shut])); } catch (e) { /* โหมดส่วนตัว: จำแค่ในหน้านี้ */ }
+  drawSide();
+  const b = [...document.querySelectorAll('.cgrp')].find(x => x.dataset.g === g); if (b) b.focus();
+}
+function sideGroups(list, h) {
+  return groupBy(list, c => KPC.isExam(c) ? 'เตรียมสอบ' : lvOf(c), G_ORDER).map(([g, L]) => {
+    const open = !shut.has(g), req = open ? 0 : L.reduce((n, c) => n + courseStats(c).req, 0);
+    return `<button class="cgrp" type="button" data-act="side-group" data-g="${esc(g)}" aria-expanded="${open}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>${esc(g)}</span>${req ? `<span class="count">${req}</span>` : ''}<small>${L.length}</small></button>`
+      + (open ? groupBy(L, g === 'เตรียมสอบ' ? examOf : sjOf, GS_ORDER).map(([s, M]) => `<div class="csub">${esc(s)}</div><div class="clist cbox">${M.map(c => sideItem(c, h)).join('')}</div>`).join('') : '');
+  }).join('');
+}
 function drawSide() {
   const h = location.hash, name = KPC.displayName(), R = KPC.ROLE[KPC.role];
   const nv = (href, i, t, extra, on) => `<a class="nv${on ? ' on' : ''}" href="${href}"><span class="i">${i}</span><span class="t">${t}</span>${extra || ''}</a>`;
@@ -369,7 +406,7 @@ function drawSide() {
     ${nv('#/messages', IC.chat, 'ข้อความ', unreadMsgs() ? `<span class="count">${unreadMsgs()}</span>` : '', h.startsWith('#/messages'))}
     ${nv('#/members', IC.people, isAdmin() ? 'สมาชิก' : 'นักเรียนของฉัน', `<span class="sub">${buildMembers().length}</span>`, h.startsWith('#/members') || h === '#/teachers')}
     <h4>${isAdmin() ? 'คอร์สทั้งหมด' : 'คอร์สของฉัน'} <button type="button" data-act="new-course">＋ ใหม่</button></h4>
-    <div class="clist">${coursesOnly().map(c => sideItem(c, h)).join('') || '<div class="sub" style="padding:4px 11px">ยังไม่มีคอร์ส</div>'}</div>
+    ${sideGroups(coursesOnly(), h) || '<div class="sub" style="padding:4px 11px">ยังไม่มีคอร์ส</div>'}
     <h4>${isAdmin() ? 'ใบงานทั้งหมด' : 'ใบงานของฉัน'} <button type="button" data-act="new-sheet">＋ ใหม่</button></h4>
     <div class="clist">${sheetsOnly().map(c => sideItem(c, h)).join('') || '<div class="sub" style="padding:4px 11px">ยังไม่มีใบงาน</div>'}</div>
     <div class="foot"><button class="nv" type="button" data-act="import"><span class="i">${IC.import}</span><span class="t">นำเข้า courses.js / JSON</span></button></div>`;
@@ -1335,6 +1372,7 @@ document.addEventListener('click', async e => {
     return;
   }
   switch (d.act) {
+    case 'side-group': return toggleGroup(d.g);
     case 'import': return $('importFile').click();
     case 'new-course': location.hash = '#/new'; return;
     case 'new-sheet': location.hash = '#/new-sheet'; return;
